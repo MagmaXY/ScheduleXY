@@ -14,6 +14,26 @@ import {
   generateFullLocalFreeTeachers,
 } from '../domain/freeAvailabilityEngine';
 
+function getCurrentMondayIso(): string {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun..6=Sat
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+  const y = monday.getFullYear();
+  const m = String(monday.getMonth() + 1).padStart(2, '0');
+  const d = String(monday.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function normalizeScheduleWeekStart(res: ScheduleResponse, week: number): ScheduleResponse {
+  if (week !== 0) return res;
+  const curMonday = getCurrentMondayIso();
+  if (!res.weekStart || res.weekStart < curMonday) {
+    return { ...res, weekStart: curMonday };
+  }
+  return res;
+}
+
 export const scheduleRepository = {
   async getClasses(): Promise<ClassesResponse> {
     try {
@@ -56,6 +76,8 @@ export const scheduleRepository = {
         res = await this.enrichTeacherScheduleWithGroupLabels(name, week, res);
       }
 
+      res = normalizeScheduleWeekStart(res, week);
+
       await cacheManager.saveSchedule(type, name, week, res);
 
       if (week === 0) {
@@ -66,7 +88,9 @@ export const scheduleRepository = {
       return res;
     } catch (err) {
       const cached = await cacheManager.getSchedule(type, name, week);
-      if (cached && !JSON.stringify(cached).includes('\uFFFD')) return cached;
+      if (cached && !JSON.stringify(cached).includes('\uFFFD')) {
+        return normalizeScheduleWeekStart(cached, week);
+      }
       throw err;
     }
   },
@@ -159,7 +183,7 @@ export const scheduleRepository = {
   async prefetchAllClasses(force = false): Promise<ScheduleResponse[]> {
     const cached = await cacheManager.getAllCachedClassSchedules(0);
     if (!force && cached.length >= 35) {
-      return cached;
+      return cached.map((s) => normalizeScheduleWeekStart(s, 0));
     }
 
     let classes: { name: string }[] = [];
@@ -180,11 +204,12 @@ export const scheduleRepository = {
       const batchResults = await Promise.all(
         batch.map(async (cls) => {
           try {
-            const s = await lyceumApi.getClassSchedule(cls.name, 0);
+            const s = normalizeScheduleWeekStart(await lyceumApi.getClassSchedule(cls.name, 0), 0);
             await cacheManager.saveSchedule('class', cls.name, 0, s);
             return s;
           } catch {
-            return await cacheManager.getSchedule('class', cls.name, 0);
+            const c = await cacheManager.getSchedule('class', cls.name, 0);
+            return c ? normalizeScheduleWeekStart(c, 0) : null;
           }
         })
       );

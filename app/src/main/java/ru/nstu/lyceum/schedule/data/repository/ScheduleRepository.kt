@@ -21,6 +21,31 @@ class ScheduleRepository(
     private val prefs: PreferencesRepository
 ) {
 
+    private fun getCurrentMondayIso(): String {
+        val cal = java.util.Calendar.getInstance()
+        val dow = cal.get(java.util.Calendar.DAY_OF_WEEK)
+        val diffToMonday = if (dow == java.util.Calendar.SUNDAY) -6 else java.util.Calendar.MONDAY - dow
+        cal.add(java.util.Calendar.DAY_OF_MONTH, diffToMonday)
+        return String.format(
+            java.util.Locale.US,
+            "%04d-%02d-%02d",
+            cal.get(java.util.Calendar.YEAR),
+            cal.get(java.util.Calendar.MONTH) + 1,
+            cal.get(java.util.Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    private fun normalizeScheduleWeekStart(response: ScheduleResponse, week: Int): ScheduleResponse {
+        if (week != 0) return response
+        val curMonday = getCurrentMondayIso()
+        val ws = response.weekStart
+        return if (ws.isNullOrBlank() || ws < curMonday) {
+            response.copy(weekStart = curMonday)
+        } else {
+            response
+        }
+    }
+
     suspend fun getClasses(): ClassesResponse = withContext(Dispatchers.IO) {
         try {
             val response = api.getClasses()
@@ -57,6 +82,8 @@ class ScheduleRepository(
                 response = enrichTeacherScheduleWithGroupLabels(name, week, response)
             }
 
+            response = normalizeScheduleWeekStart(response, week)
+
             cache.saveSchedule(type, name, week, response)
             if (week == 0) {
                 // Silently update changes in cache for all other cached schedules in background
@@ -74,7 +101,7 @@ class ScheduleRepository(
         } catch (e: Exception) {
             val cached = cache.getSchedule(type, name, week)
             if (cached != null) {
-                Result.success(cached)
+                Result.success(normalizeScheduleWeekStart(cached, week))
             } else {
                 Result.failure(e)
             }
@@ -184,6 +211,7 @@ class ScheduleRepository(
             if (type == PreferencesRepository.TYPE_TEACHER) {
                 response = enrichTeacherScheduleWithGroupLabels(name, week, response)
             }
+            response = normalizeScheduleWeekStart(response, week)
             cache.saveSchedule(type, name, week, response)
             response
         } catch (_: Exception) {
