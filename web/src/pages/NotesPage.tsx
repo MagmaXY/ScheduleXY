@@ -4,8 +4,10 @@ import { usePreferencesStore } from '../store/preferencesStore';
 import { useScheduleStore } from '../store/scheduleStore';
 import { TargetSelector } from '../components/schedule/TargetSelector';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
-import { Plus, Check, Edit3, Trash2, Clock } from 'lucide-react';
+import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download } from 'lucide-react';
 import { ScheduleNote } from '../types/notes';
+import { downloadAttachment, formatFileSize } from '../services/noteFilesService';
+import { yandexSyncService } from '../services/yandexSync';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { toLocalDateIso } from '../utils/dateUtils';
 import {
@@ -325,6 +327,35 @@ export const NotesPage: React.FC = () => {
                       {note.text}
                     </p>
                   </div>
+
+                  {/* Attachments */}
+                  {note.attachments && note.attachments.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {note.attachments.map((att) => (
+                        <button
+                          key={att.id}
+                          type="button"
+                          onClick={async () => {
+                            const ok = await downloadAttachment(att, (p) =>
+                              yandexSyncService.downloadAttachmentBlob(p)
+                            );
+                            if (!ok) {
+                              alert('Не удалось скачать файл (проверьте вход в Яндекс.Диск).');
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--md-surface-variant)]/70 border border-[var(--md-border-light)] text-xs text-[var(--md-text-primary)] hover:border-[var(--nika-subject)] transition-colors max-w-full"
+                          title={`Скачать ${att.name}`}
+                        >
+                          <Paperclip className="w-3 h-3 text-[var(--nika-subject)] shrink-0" />
+                          <span className="truncate max-w-[160px] font-medium">{att.name}</span>
+                          <span className="text-[10px] text-[var(--md-text-muted)] shrink-0">
+                            {formatFileSize(att.size)}
+                          </span>
+                          <Download className="w-3 h-3 text-[var(--nika-subject)] shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Bottom Action Row */}
                   <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--md-border-light)]/40">

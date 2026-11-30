@@ -16,6 +16,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import ru.nstu.lyceum.schedule.data.local.NoteAttachment
+import ru.nstu.lyceum.schedule.data.local.NoteFilesManager
 import ru.nstu.lyceum.schedule.data.local.NotesRepository
 import ru.nstu.lyceum.schedule.data.local.ScheduleNote
 import ru.nstu.lyceum.schedule.data.repository.PreferencesRepository
@@ -37,6 +39,7 @@ class YandexDiskSyncService(
         const val CLIENT_ID = "2954ef8874cf4e239c98b99a2cbedf36" // Yandex OAuth Client ID
         const val REDIRECT_URI = "ru.nstu.lyceum.schedule://oauth"
         private const val DISK_APP_PATH = "app:/lyceum_notes.json"
+        private const val DISK_FILES_DIR = "app:/files"
 
         fun getAuthUrl(clientId: String = CLIENT_ID): String {
             return "https://oauth.yandex.ru/authorize?response_type=token&client_id=$clientId&redirect_uri=${Uri.encode(REDIRECT_URI)}"
@@ -165,7 +168,25 @@ class YandexDiskSyncService(
                     }
                 }
 
-                val mergedList = mergedMap.values.toList()
+                val rawMergedList = mergedMap.values.toList()
+
+                // 4.5 Upload any new local attachments to Yandex Disk (app:/files/)
+                val mergedList = rawMergedList.map { note ->
+                    val atts = note.attachments.orEmpty()
+                    if (note.isDeleted || atts.isEmpty()) {
+                        note
+                    } else {
+                        val updatedAtts = atts.map { att ->
+                            if (att.remotePath.isNullOrBlank()) {
+                                val uploadedPath = uploadAttachmentIfLocal(token, att)
+                                if (uploadedPath != null) att.copy(remotePath = uploadedPath) else att
+                            } else {
+                                att
+                            }
+                        }
+                        note.copy(attachments = updatedAtts)
+                    }
+                }
 
                 // 5. Update local repository
                 notesRepository.applyMergedNotes(mergedList)
@@ -255,6 +276,80 @@ class YandexDiskSyncService(
                     throw IllegalStateException("Ошибка загрузки файла в Яндекс Диск (HTTP ${putResponse.code})")
                 }
             }
+        }
+    }
+
+    private fun ensureRemoteFilesDir(token: String) {
+        try {
+            val req = Request.Builder()
+                .url("https://cloud-api.yandex.net/v1/disk/resources?path=${Uri.encode(DISK_FILES_DIR)}")
+                .header("Authorization", "OAuth $token")
+                .put("".toRequestBody(null))
+                .build()
+            httpClient.newCall(req).execute().close()
+        } catch (_: Exception) {}
+    }
+
+    private fun uploadAttachmentIfLocal(token: String, att: NoteAttachment): String? {
+        return try {
+            val file = NoteFilesManager.getInternalFile(context, att.id)
+            if (!file.exists()) return null
+            val bytes = file.readBytes()
+
+            ensureRemoteFilesDir(token)
+            val safeName = att.name.replace(Regex("[/\\\\?%*:|\"<>]"), "_")
+            val remotePath = "$DISK_FILES_DIR/${att.id}_$safeName"
+
+            val metaReq = Request.Builder()
+                .url("https://cloud-api.yandex.net/v1/disk/resources/upload?path=${Uri.encode(remotePath)}&overwrite=true")
+                .header("Authorization", "OAuth $token")
+                .get()
+                .build()
+
+            val uploadHref = httpClient.newCall(metaReq).execute().use { res ->
+                if (!res.isSuccessful) return null
+                val body = res.body?.string() ?: return null
+                val mapType = object : TypeToken<Map<String, Any>>() {}.type
+                val map = gson.fromJson<Map<String, Any>>(body, mapType)
+                map["href"] as? String
+            } ?: return null
+
+            val putReq = Request.Builder()
+                .url(uploadHref)
+                .put(bytes.toRequestBody(att.mimeType.toMediaType()))
+                .build()
+
+            httpClient.newCall(putReq).execute().use { putRes ->
+                if (putRes.isSuccessful || putRes.code == 201 || putRes.code == 202) remotePath else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun downloadAttachmentBytes(remotePath: String): ByteArray? = withContext(Dispatchers.IO) {
+        val token = preferencesRepository.yandexOAuthToken ?: return@withContext null
+        try {
+            val metaReq = Request.Builder()
+                .url("https://cloud-api.yandex.net/v1/disk/resources/download?path=${Uri.encode(remotePath)}")
+                .header("Authorization", "OAuth $token")
+                .get()
+                .build()
+
+            val href = httpClient.newCall(metaReq).execute().use { res ->
+                if (!res.isSuccessful) return@withContext null
+                val body = res.body?.string() ?: return@withContext null
+                val mapType = object : TypeToken<Map<String, Any>>() {}.type
+                val map = gson.fromJson<Map<String, Any>>(body, mapType)
+                map["href"] as? String
+            } ?: return@withContext null
+
+            val dlReq = Request.Builder().url(href).get().build()
+            httpClient.newCall(dlReq).execute().use { dlRes ->
+                if (dlRes.isSuccessful) dlRes.body?.bytes() else null
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 }

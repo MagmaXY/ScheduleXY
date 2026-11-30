@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ScheduleNote, NoteType, SlotType } from '../../types/notes';
+import { ScheduleNote, NoteAttachment, NoteType, SlotType } from '../../types/notes';
 import { usePreferencesStore } from '../../store/preferencesStore';
 import { useScheduleStore } from '../../store/scheduleStore';
 import { normalizeSubject } from '../../types/api';
@@ -10,6 +10,13 @@ import {
   findNextLessonInCurrentWeek,
 } from '../../utils/notesLessonHelper';
 import {
+  downloadAttachment,
+  formatFileSize,
+  generateAttachmentId,
+  saveLocalAttachmentBlob,
+} from '../../services/noteFilesService';
+import { yandexSyncService } from '../../services/yandexSync';
+import {
   X,
   Calendar,
   Clock,
@@ -18,6 +25,8 @@ import {
   Strikethrough,
   List,
   Trash2,
+  Paperclip,
+  Download,
 } from 'lucide-react';
 
 interface Props {
@@ -119,8 +128,31 @@ export const NoteEditDialog: React.FC<Props> = ({
   });
 
   const [text, setText] = useState(existingNote?.text || '');
+  const [attachments, setAttachments] = useState<NoteAttachment[]>(
+    existingNote?.attachments || []
+  );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAttachFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    const added: NoteAttachment[] = [];
+    for (const file of files) {
+      const id = generateAttachmentId();
+      await saveLocalAttachmentBlob(id, file);
+      added.push({
+        id,
+        name: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        size: file.size,
+        createdAt: Date.now(),
+      });
+    }
+    setAttachments((prev) => [...prev, ...added]);
+    e.target.value = '';
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -226,7 +258,7 @@ export const NoteEditDialog: React.FC<Props> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() && attachments.length === 0) return;
 
     if (isSlotInPastValue) {
       alert('Выбранное время уже прошло. Нельзя сохранить запись на прошедшее время.');
@@ -242,6 +274,7 @@ export const NoteEditDialog: React.FC<Props> = ({
       slotType: finalSlot,
       lessonNum: finalLessonNum,
       text: text.trim(),
+      attachments,
       isCompleted: existingNote?.isCompleted || false,
       transferPending: isTransferPending,
     });
@@ -495,6 +528,77 @@ export const NoteEditDialog: React.FC<Props> = ({
             )}
           </div>
 
+          {/* File Attachments */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[var(--md-text-muted)] uppercase tracking-wider">
+                Файлы ({attachments.length})
+              </span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={handleAttachFiles}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--md-surface-variant)] text-[var(--md-text-primary)] hover:opacity-80 transition-opacity"
+              >
+                <Paperclip className="w-3.5 h-3.5" />
+                <span>Прикрепить файл</span>
+              </button>
+            </div>
+
+            {attachments.length > 0 && (
+              <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                {attachments.map((att) => (
+                  <div
+                    key={att.id}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--md-surface-variant)]/60 border border-[var(--md-border-light)] text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium text-[var(--md-text-primary)] truncate">
+                        {att.name}
+                      </div>
+                      <div className="text-[10px] text-[var(--md-text-muted)]">
+                        {formatFileSize(att.size)}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await downloadAttachment(att, (p) =>
+                            yandexSyncService.downloadAttachmentBlob(p)
+                          );
+                          if (!ok) {
+                            alert('Файл не найден локально и не синхронизирован с Яндекс.Диском.');
+                          }
+                        }}
+                        className="p-1 rounded-lg text-[var(--nika-subject)] hover:bg-[var(--md-surface)]"
+                        title="Скачать"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAttachments((prev) => prev.filter((item) => item.id !== att.id))
+                        }
+                        className="p-1 rounded-lg text-red-500 hover:bg-[var(--md-surface)]"
+                        title="Убрать"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Action Buttons */}
           <div className="flex items-center justify-between pt-2">
             {existingNote && onDelete ? (
@@ -523,7 +627,7 @@ export const NoteEditDialog: React.FC<Props> = ({
               </button>
               <button
                 type="submit"
-                disabled={!text.trim() || isSlotInPastValue}
+                disabled={(!text.trim() && attachments.length === 0) || isSlotInPastValue}
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--nika-subject)] text-[var(--md-on-primary)] hover:opacity-90 disabled:opacity-40 transition-all shadow-sm"
               >
                 Сохранить

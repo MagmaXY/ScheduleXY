@@ -36,8 +36,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
@@ -71,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,9 +85,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import ru.nstu.lyceum.schedule.data.api.ClassItem
 import ru.nstu.lyceum.schedule.data.api.ScheduleResponse
 import ru.nstu.lyceum.schedule.data.api.TeacherItem
+import ru.nstu.lyceum.schedule.data.local.NoteFilesManager
 import ru.nstu.lyceum.schedule.data.local.NoteType
 import ru.nstu.lyceum.schedule.data.local.NotesRepository
 import ru.nstu.lyceum.schedule.data.local.ScheduleNote
@@ -114,7 +119,8 @@ fun NotesScreen(
     userSubgroup: Int = 1,
     userTechSubgroup: Int = 1,
     isMiddleSchool: Boolean = false,
-    overlaySwipeAnimation: Boolean = true
+    overlaySwipeAnimation: Boolean = true,
+    onDownloadRemoteFile: (suspend (String) -> ByteArray?)? = null
 ) {
     val isTeacherMode = targetType == PreferencesRepository.TYPE_TEACHER
     var dropdownExpanded by remember { mutableStateOf(false) }
@@ -669,6 +675,7 @@ fun NotesScreen(
                                 NoteItemCard(
                                     note = note,
                                     isDebt = isDebt,
+                                    onDownloadRemoteFile = onDownloadRemoteFile,
                                     onToggleCompleted = { notesRepository.toggleCompleted(note.id) },
                                     onEdit = { noteToEdit = note },
                                     onDelete = {
@@ -749,6 +756,7 @@ fun NotesScreen(
             userTechSubgroup = userTechSubgroup,
             isMiddleSchool = isMiddleSchool,
             scheduleResponse = scheduleResponse,
+            onDownloadRemoteFile = onDownloadRemoteFile,
             onSave = { newNote ->
                 notesRepository.addNote(newNote)
                 showCreateDialog = false
@@ -771,6 +779,7 @@ fun NotesScreen(
             userTechSubgroup = userTechSubgroup,
             isMiddleSchool = isMiddleSchool,
             scheduleResponse = scheduleResponse,
+            onDownloadRemoteFile = onDownloadRemoteFile,
             onSave = { updatedNote ->
                 notesRepository.updateNote(updatedNote)
                 noteToEdit = null
@@ -790,11 +799,14 @@ fun NotesScreen(
 private fun NoteItemCard(
     note: ScheduleNote,
     isDebt: Boolean,
+    onDownloadRemoteFile: (suspend (String) -> ByteArray?)? = null,
     onToggleCompleted: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onTransferToNextLesson: () -> Unit
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val colorScheme = MaterialTheme.colorScheme
     val isCompleted = note.isCompleted
 
@@ -883,6 +895,65 @@ private fun NoteItemCard(
                 ),
                 color = if (isCompleted) colorScheme.outlineVariant else colorScheme.onSurface
             )
+
+            val noteAttachments = note.attachments.orEmpty()
+            if (noteAttachments.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    noteAttachments.forEach { att ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    coroutineScope.launch {
+                                        val (_, msg) = NoteFilesManager.saveAttachmentToPublicFolder(
+                                            context = context,
+                                            attachment = att,
+                                            remoteBytesFetcher = onDownloadRemoteFile
+                                        )
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AttachFile,
+                                    contentDescription = null,
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = att.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = NoteFilesManager.formatFileSize(att.size),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Скачать",
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

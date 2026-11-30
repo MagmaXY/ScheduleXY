@@ -1,11 +1,13 @@
-import { ScheduleNote } from '../types/notes';
+import { NoteAttachment, ScheduleNote } from '../types/notes';
 import { useNotesStore } from '../store/notesStore';
 import { getProxiedUrl } from '../api/client';
+import { getLocalAttachmentBlob } from './noteFilesService';
 
 const YANDEX_TOKEN_KEY = 'lyceum_yandex_token';
 const YANDEX_USER_KEY = 'lyceum_yandex_user';
 const YANDEX_SYNC_TIME_KEY = 'lyceum_yandex_last_sync';
 const YANDEX_REMOTE_FILE = 'app:/lyceum_notes.json';
+const YANDEX_FILES_DIR = 'app:/files';
 
 // OAuth Client ID from oauth.yandex.ru
 export const DEFAULT_YANDEX_CLIENT_ID = '2954ef8874cf4e239c98b99a2cbedf36';
@@ -195,7 +197,30 @@ class YandexSyncService {
       }
 
       // Filter out deleted notes (both deleted boolean or deletedAt timestamp)
-      const finalNotes = Array.from(mergedMap.values()).filter((n) => !n.deleted && !n.deletedAt);
+      const activeNotes = Array.from(mergedMap.values()).filter((n) => !n.deleted && !n.deletedAt);
+
+      // 2.5 Upload any new local attachments to Yandex Disk (app:/files/)
+      const finalNotes: ScheduleNote[] = [];
+      let attachmentsChanged = false;
+      for (const note of activeNotes) {
+        if (!note.attachments || note.attachments.length === 0) {
+          finalNotes.push(note);
+          continue;
+        }
+        const updatedAtts: NoteAttachment[] = [];
+        for (const att of note.attachments) {
+          if (!att.remotePath) {
+            const uploadedPath = await this.uploadAttachmentIfLocal(token, att);
+            if (uploadedPath) {
+              attachmentsChanged = true;
+              updatedAtts.push({ ...att, remotePath: uploadedPath });
+              continue;
+            }
+          }
+          updatedAtts.push(att);
+        }
+        finalNotes.push({ ...note, attachments: updatedAtts });
+      }
 
       // 3. Save merged list locally
       await notesStore.setNotesDirectly(finalNotes);
@@ -204,7 +229,7 @@ class YandexSyncService {
       const remoteJson = JSON.stringify(remoteNotes);
       const finalJson = JSON.stringify(finalNotes);
 
-      if (remoteJson !== finalJson) {
+      if (remoteJson !== finalJson || attachmentsChanged) {
         // Retry upload up to 3 times with exponential backoff if 423 LOCKED
         for (let attempt = 0; attempt < 3; attempt++) {
           const uploadMetaRes = await fetch(
@@ -251,6 +276,78 @@ class YandexSyncService {
       this.syncInProgress = false;
       this.notify();
       return { success: false, message: err?.message || 'Ошибка синхронизации' };
+    }
+  }
+
+  private async ensureRemoteFilesDir(token: string): Promise<void> {
+    try {
+      await fetch(
+        `https://cloud-api.yandex.net/v1/disk/resources?path=${encodeURIComponent(YANDEX_FILES_DIR)}`,
+        {
+          method: 'PUT',
+          headers: { Authorization: `OAuth ${token}` },
+        }
+      );
+    } catch {
+      // ignore if already exists (409)
+    }
+  }
+
+  private async uploadAttachmentIfLocal(
+    token: string,
+    att: NoteAttachment
+  ): Promise<string | null> {
+    try {
+      const blob = await getLocalAttachmentBlob(att.id);
+      if (!blob) return null;
+
+      await this.ensureRemoteFilesDir(token);
+      const safeName = att.name.replace(/[/\\?%*:|"<>]/g, '_');
+      const remotePath = `${YANDEX_FILES_DIR}/${att.id}_${safeName}`;
+
+      const uploadMetaRes = await fetch(
+        `https://cloud-api.yandex.net/v1/disk/resources/upload?path=${encodeURIComponent(
+          remotePath
+        )}&overwrite=true`,
+        {
+          headers: { Authorization: `OAuth ${token}` },
+        }
+      );
+      if (!uploadMetaRes.ok) return null;
+      const uploadMeta = await uploadMetaRes.json();
+      if (!uploadMeta.href) return null;
+
+      const uploadRes = await fetch(getProxiedUrl(uploadMeta.href), {
+        method: 'PUT',
+        headers: { 'Content-Type': att.mimeType || 'application/octet-stream' },
+        body: blob,
+      });
+      return uploadRes.ok ? remotePath : null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async downloadAttachmentBlob(remotePath: string): Promise<Blob | null> {
+    const token = localStorage.getItem(YANDEX_TOKEN_KEY);
+    if (!token || !remotePath) return null;
+    try {
+      const metaRes = await fetch(
+        `https://cloud-api.yandex.net/v1/disk/resources/download?path=${encodeURIComponent(
+          remotePath
+        )}`,
+        {
+          headers: { Authorization: `OAuth ${token}` },
+        }
+      );
+      if (!metaRes.ok) return null;
+      const meta = await metaRes.json();
+      if (!meta.href) return null;
+      const dlRes = await fetch(getProxiedUrl(meta.href));
+      if (!dlRes.ok) return null;
+      return await dlRes.blob();
+    } catch {
+      return null;
     }
   }
 }

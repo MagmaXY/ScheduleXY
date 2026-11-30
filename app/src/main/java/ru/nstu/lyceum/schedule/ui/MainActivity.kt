@@ -302,6 +302,7 @@ class MainActivity : ComponentActivity() {
                 var teachersList by remember { mutableStateOf<List<TeacherItem>>(emptyList()) }
                 var currentSchedule by remember { mutableStateOf<ScheduleResponse?>(null) }
                 var archiveSchedule by remember { mutableStateOf<ScheduleResponse?>(null) }
+                var rawArchiveWeeksList by remember { mutableStateOf<List<String>>(emptyList()) }
                 var archiveWeeksList by remember { mutableStateOf<List<String>>(emptyList()) }
                 var eventsList by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
                 var eventCategories by remember { mutableStateOf<List<EventCategory>>(emptyList()) }
@@ -457,12 +458,23 @@ class MainActivity : ComponentActivity() {
                 // Load archive
                 fun loadArchive(week: Int) {
                     selectedArchiveWeek = week
-                    val cached = repo.getCachedSchedule(targetType, targetName, week)
+                    val targetIso = archiveWeeksList.getOrNull((-week) - 1)
+                    val apiIdx = if (targetIso != null) rawArchiveWeeksList.indexOf(targetIso) else -1
+                    val isSynthetic = targetIso != null && apiIdx < 0
+                    val fetchWeek = if (isSynthetic) 0 else if (apiIdx >= 0) -(apiIdx + 1) else week
+
+                    val cached = repo.getCachedSchedule(targetType, targetName, fetchWeek)
+                        ?.let { if (isSynthetic && targetIso != null) it.copy(weekStart = targetIso) else it }
                     archiveSchedule = cached
                     scope.launch {
                         if (cached == null) isLoading = true
-                        val res = repo.getSchedule(targetType, targetName, week)
-                        archiveSchedule = res.getOrNull() ?: cached
+                        val res = repo.getSchedule(targetType, targetName, fetchWeek)
+                        val loaded = res.getOrNull()
+                        archiveSchedule = (if (loaded != null && isSynthetic && targetIso != null) {
+                            loaded.copy(weekStart = targetIso)
+                        } else {
+                            loaded
+                        }) ?: cached
                         isLoading = false
                     }
                 }
@@ -629,7 +641,8 @@ class MainActivity : ComponentActivity() {
                         eventCategories = ev.categories
 
                         val arch = repo.getArchiveWeeks()
-                        archiveWeeksList = arch.weeks
+                        rawArchiveWeeksList = arch.weeks
+                        archiveWeeksList = repo.mergeArchiveWeeksWithChanges(rawArchiveWeeksList, currentSchedule?.changes)
                     } finally {
                         isLoading = false
                     }
@@ -657,12 +670,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(rawArchiveWeeksList, currentSchedule) {
+                    archiveWeeksList = repo.mergeArchiveWeeksWithChanges(rawArchiveWeeksList, currentSchedule?.changes)
+                }
+
                 LaunchedEffect(currentTab) {
                     if (currentTab == 1) {
-                        if (archiveWeeksList.isEmpty()) {
+                        if (rawArchiveWeeksList.isEmpty()) {
                             scope.launch {
                                 val arch = repo.getArchiveWeeks()
-                                archiveWeeksList = arch.weeks
+                                rawArchiveWeeksList = arch.weeks
                             }
                         }
                     }
@@ -682,10 +699,10 @@ class MainActivity : ComponentActivity() {
                         loadFree(freeDayIndex, freeLessonNum)
                     }
                     if (currentTab == 4) {
-                        if (archiveWeeksList.isEmpty()) {
+                        if (rawArchiveWeeksList.isEmpty()) {
                             scope.launch {
                                 val arch = repo.getArchiveWeeks()
-                                archiveWeeksList = arch.weeks
+                                rawArchiveWeeksList = arch.weeks
                             }
                         }
                         if (archiveSchedule == null) {
@@ -908,7 +925,10 @@ class MainActivity : ComponentActivity() {
                                     userSubgroup = studentSubgroup,
                                     userTechSubgroup = studentTechSubgroup,
                                     isMiddleSchool = prefs.isMiddleSchoolClass(targetName),
-                                    overlaySwipeAnimation = overlaySwipeAnimation
+                                    overlaySwipeAnimation = overlaySwipeAnimation,
+                                    onDownloadRemoteFile = { remotePath ->
+                                        app.yandexDiskSyncService.downloadAttachmentBytes(remotePath)
+                                    }
                                 )
 
                                 3 -> FreeRoomsScreen(

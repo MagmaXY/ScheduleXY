@@ -92,8 +92,14 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
     : false;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[var(--md-surface)] border border-[var(--md-border)] rounded-3xl p-5 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl relative">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-[var(--md-surface)] border border-[var(--md-border)] rounded-3xl p-5 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl relative"
+      >
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-[var(--md-border-light)] mb-4">
           <h3 className="font-extrabold text-base text-[var(--md-text-primary)]">

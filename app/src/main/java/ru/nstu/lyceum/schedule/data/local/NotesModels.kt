@@ -21,6 +21,16 @@ enum class SlotType {
     DAY_NOTE
 }
 
+data class NoteAttachment(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val mimeType: String = "application/octet-stream",
+    val size: Long = 0L,
+    val remotePath: String? = null,
+    val localUri: String? = null,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 data class ScheduleNote(
     val id: String = UUID.randomUUID().toString(),
     val targetName: String,
@@ -31,6 +41,7 @@ data class ScheduleNote(
     val slotType: SlotType = SlotType.LESSON,
     val lessonNum: Int? = null,
     val text: String,
+    val attachments: List<NoteAttachment>? = emptyList(),
     val isCompleted: Boolean = false,
     val transferPending: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),

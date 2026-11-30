@@ -1,6 +1,8 @@
 package ru.nstu.lyceum.schedule.ui.components
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatStrikethrough
@@ -47,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,10 +60,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import ru.nstu.lyceum.schedule.data.api.ScheduleResponse
 import ru.nstu.lyceum.schedule.data.api.normalizeSubject
+import ru.nstu.lyceum.schedule.data.local.NoteAttachment
+import ru.nstu.lyceum.schedule.data.local.NoteFilesManager
 import ru.nstu.lyceum.schedule.data.local.NoteType
 import ru.nstu.lyceum.schedule.data.local.ScheduleNote
 import ru.nstu.lyceum.schedule.data.local.SlotType
@@ -82,12 +92,38 @@ fun NoteEditDialog(
     userTechSubgroup: Int = 1,
     isMiddleSchool: Boolean = false,
     scheduleResponse: ScheduleResponse? = null,
+    onDownloadRemoteFile: (suspend (String) -> ByteArray?)? = null,
     onSave: (ScheduleNote) -> Unit,
     onDelete: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val colorScheme = MaterialTheme.colorScheme
+    var attachments by remember(initialNote) {
+        mutableStateOf(initialNote?.attachments.orEmpty())
+    }
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            coroutineScope.launch {
+                val imported = mutableListOf<NoteAttachment>()
+                for (uri in uris) {
+                    val att = NoteFilesManager.importFromPickedUri(context, uri)
+                    if (att != null) imported.add(att)
+                }
+                if (imported.isNotEmpty()) {
+                    attachments = attachments + imported
+                    Toast.makeText(
+                        context,
+                        "Файлы сохранены в папку ScheduleXY",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
     var noteType by remember(initialNote, defaultType) {
         mutableStateOf(initialNote?.type ?: defaultType)
     }
@@ -652,10 +688,100 @@ fun NoteEditDialog(
                         color = colorScheme.error
                     )
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // 6. Attachments section
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Файлы (${attachments.size})",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colorScheme.onSurfaceVariant
+                    )
+                    TextButton(
+                        onClick = { filePickerLauncher.launch(arrayOf("*/*")) },
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AttachFile,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Прикрепить", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                attachments.forEach { att ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = att.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = colorScheme.onSurface
+                                )
+                                Text(
+                                    text = NoteFilesManager.formatFileSize(att.size),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        val (_, msg) = NoteFilesManager.saveAttachmentToPublicFolder(
+                                            context = context,
+                                            attachment = att,
+                                            remoteBytesFetcher = onDownloadRemoteFile
+                                        )
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Скачать",
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    attachments = attachments.filterNot { it.id == att.id }
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Убрать",
+                                    tint = colorScheme.error,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
-            val isSaveEnabled = textFieldValue.text.isNotBlank() && !isSlotInPast
+            val isSaveEnabled = (textFieldValue.text.isNotBlank() || attachments.isNotEmpty()) && !isSlotInPast
             Button(
                 onClick = {
                     val finalSlot = if (noteType == NoteType.HOMEWORK) SlotType.LESSON else selectedSlotType
@@ -678,6 +804,7 @@ fun NoteEditDialog(
                         slotType = finalSlot,
                         lessonNum = finalLessonNum,
                         text = textFieldValue.text.trim(),
+                        attachments = attachments,
                         isCompleted = initialNote?.isCompleted ?: false,
                         transferPending = isTransferPending,
                         createdAt = initialNote?.createdAt ?: System.currentTimeMillis()

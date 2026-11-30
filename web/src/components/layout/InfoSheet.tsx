@@ -104,8 +104,14 @@ export const InfoSheet: React.FC<Props> = ({ onClose }) => {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[var(--md-surface)] border border-[var(--md-border)] rounded-t-3xl sm:rounded-3xl p-5 max-w-lg w-full shadow-2xl relative max-h-[88vh] overflow-y-auto">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-[var(--md-surface)] border border-[var(--md-border)] rounded-t-3xl sm:rounded-3xl p-5 max-w-lg w-full shadow-2xl relative max-h-[88vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between pb-3 border-b border-[var(--md-border-light)] mb-4">
           <h3 className="font-extrabold text-base text-[var(--md-text-primary)]">
             О приложении и сервисы

@@ -213,7 +213,7 @@ fun ArchiveScreen(
     val isTeacherMode = targetType == PreferencesRepository.TYPE_TEACHER
 
     val weekOptions = remember(archiveWeeks) {
-        archiveWeeks.take(3).mapIndexed { index, isoDate ->
+        archiveWeeks.take(4).mapIndexed { index, isoDate ->
             ArchiveWeekOption(
                 weekParam = -(index + 1),
                 isoMonday = isoDate,

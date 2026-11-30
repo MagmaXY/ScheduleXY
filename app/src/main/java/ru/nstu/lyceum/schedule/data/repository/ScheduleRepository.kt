@@ -46,6 +46,48 @@ class ScheduleRepository(
         }
     }
 
+    fun mergeArchiveWeeksWithChanges(
+        apiWeeks: List<String>,
+        changes: ru.nstu.lyceum.schedule.data.api.ScheduleChanges?
+    ): List<String> {
+        val curMonday = getCurrentMondayIso()
+        val weekSet = linkedSetOf<String>()
+        weekSet.addAll(apiWeeks)
+
+        fun collectKeys(keys: Set<String>?) {
+            keys?.forEach { key ->
+                val datePart = key.split("|").getOrNull(1)?.trim() ?: return@forEach
+                val parts = datePart.split(".")
+                if (parts.size != 3) return@forEach
+                val dd = parts[0].toIntOrNull() ?: return@forEach
+                val mm = parts[1].toIntOrNull() ?: return@forEach
+                val yyyy = parts[2].toIntOrNull() ?: return@forEach
+                val cal = java.util.Calendar.getInstance().apply {
+                    set(yyyy, mm - 1, dd, 0, 0, 0)
+                    set(java.util.Calendar.MILLISECOND, 0)
+                }
+                val dow = cal.get(java.util.Calendar.DAY_OF_WEEK)
+                val diff = if (dow == java.util.Calendar.SUNDAY) -6 else java.util.Calendar.MONDAY - dow
+                cal.add(java.util.Calendar.DAY_OF_MONTH, diff)
+                val monIso = String.format(
+                    java.util.Locale.US,
+                    "%04d-%02d-%02d",
+                    cal.get(java.util.Calendar.YEAR),
+                    cal.get(java.util.Calendar.MONTH) + 1,
+                    cal.get(java.util.Calendar.DAY_OF_MONTH)
+                )
+                if (monIso < curMonday) {
+                    weekSet.add(monIso)
+                }
+            }
+        }
+
+        collectKeys(changes?.classChanges?.keys)
+        collectKeys(changes?.teacherChanges?.keys)
+
+        return weekSet.sortedDescending()
+    }
+
     suspend fun getClasses(): ClassesResponse = withContext(Dispatchers.IO) {
         try {
             val response = api.getClasses()

@@ -6,6 +6,7 @@ import {
   EventsResponse,
   FreeRoomsResponse,
   FreeTeachersResponse,
+  ScheduleChanges,
   ScheduleResponse,
   TeachersResponse,
 } from '../types/api';
@@ -32,6 +33,43 @@ function normalizeScheduleWeekStart(res: ScheduleResponse, week: number): Schedu
     return { ...res, weekStart: curMonday };
   }
   return res;
+}
+
+export function mergeArchiveWeeksWithChanges(
+  apiWeeks: string[],
+  changes?: ScheduleChanges | null
+): string[] {
+  const curMonday = getCurrentMondayIso();
+  const weekSet = new Set<string>(apiWeeks || []);
+
+  const collectFromMap = (map?: Record<string, unknown> | null) => {
+    if (!map) return;
+    for (const key of Object.keys(map)) {
+      const datePart = key.split('|')[1]?.trim();
+      if (!datePart) continue;
+      const parts = datePart.split('.');
+      if (parts.length !== 3) continue;
+      const dd = parseInt(parts[0], 10);
+      const mm = parseInt(parts[1], 10);
+      const yyyy = parseInt(parts[2], 10);
+      if (isNaN(dd) || isNaN(mm) || isNaN(yyyy)) continue;
+      const d = new Date(yyyy, mm - 1, dd);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+      const monIso = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(
+        mon.getDate()
+      ).padStart(2, '0')}`;
+      if (monIso < curMonday) {
+        weekSet.add(monIso);
+      }
+    }
+  };
+
+  collectFromMap(changes?.class);
+  collectFromMap(changes?.teacher);
+
+  return Array.from(weekSet).sort((a, b) => b.localeCompare(a));
 }
 
 export const scheduleRepository = {

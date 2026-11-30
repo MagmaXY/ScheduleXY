@@ -72,9 +72,9 @@ export const ArchivePage: React.FC = () => {
     showPairsSchedule
   );
 
-  // Archive week options: weekParam is -1, -2, -3...
+  // Archive week options: weekParam is -1, -2, -3, -4...
   const weekOptions = useMemo(() => {
-    return archiveWeeksList.slice(0, 3).map((isoMonday, index) => ({
+    return archiveWeeksList.slice(0, 4).map((isoMonday, index) => ({
       weekParam: -(index + 1),
       isoMonday,
       label: formatArchiveWeekChip(isoMonday),

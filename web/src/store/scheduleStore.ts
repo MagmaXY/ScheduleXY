@@ -6,7 +6,7 @@ import {
   ScheduleResponse,
   TeacherItem,
 } from '../types/api';
-import { scheduleRepository } from '../api/scheduleRepository';
+import { mergeArchiveWeeksWithChanges, scheduleRepository } from '../api/scheduleRepository';
 import { getDefaultScheduleDayIndex } from '../domain/bellSchedule';
 import { usePreferencesStore } from './preferencesStore';
 
@@ -15,6 +15,7 @@ interface ScheduleState {
   archiveSchedule: ScheduleResponse | null;
   classesList: ClassItem[];
   teachersList: TeacherItem[];
+  rawArchiveWeeksList: string[];
   archiveWeeksList: string[];
   eventsList: CalendarEvent[];
   eventCategories: EventCategory[];
@@ -34,11 +35,12 @@ interface ScheduleState {
 
 let latestScheduleReqId = 0;
 
-export const useScheduleStore = create<ScheduleState>((set) => ({
+export const useScheduleStore = create<ScheduleState>((set, get) => ({
   currentSchedule: null,
   archiveSchedule: null,
   classesList: [],
   teachersList: [],
+  rawArchiveWeeksList: [],
   archiveWeeksList: [],
   eventsList: [],
   eventCategories: [],
@@ -60,10 +62,12 @@ export const useScheduleStore = create<ScheduleState>((set) => ({
         scheduleRepository.getEvents(),
       ]);
 
+      const rawWeeks = arch.weeks || [];
       set({
         classesList: cls.items || [],
         teachersList: tch.items || [],
-        archiveWeeksList: arch.weeks || [],
+        rawArchiveWeeksList: rawWeeks,
+        archiveWeeksList: mergeArchiveWeeksWithChanges(rawWeeks, get().currentSchedule?.changes),
         eventsList: ev.items || [],
         eventCategories: ev.categories || [],
       });
@@ -81,7 +85,11 @@ export const useScheduleStore = create<ScheduleState>((set) => ({
     try {
       const res = await scheduleRepository.getSchedule(type, name, week);
       if (reqId === latestScheduleReqId) {
-        set({ currentSchedule: res, isLoading: false });
+        set({
+          currentSchedule: res,
+          archiveWeeksList: mergeArchiveWeeksWithChanges(get().rawArchiveWeeksList, res.changes),
+          isLoading: false,
+        });
       }
     } catch {
       if (reqId === latestScheduleReqId) {
@@ -94,12 +102,21 @@ export const useScheduleStore = create<ScheduleState>((set) => ({
     const prefs = usePreferencesStore.getState();
     set({ selectedArchiveWeek: week, isLoading: true });
     try {
-      const res = await scheduleRepository.getSchedule(
-        prefs.targetType,
-        prefs.targetName,
-        week
-      );
-      set({ archiveSchedule: res, isLoading: false });
+      const targetIso = get().archiveWeeksList[Math.abs(week) - 1];
+      const apiIdx = targetIso ? get().rawArchiveWeeksList.indexOf(targetIso) : -1;
+      if (apiIdx >= 0 || !targetIso) {
+        const apiWeek = apiIdx >= 0 ? -(apiIdx + 1) : week;
+        const res = await scheduleRepository.getSchedule(
+          prefs.targetType,
+          prefs.targetName,
+          apiWeek
+        );
+        set({ archiveSchedule: res, isLoading: false });
+      } else {
+        // Synthetic past week reconstructed from current week=0 base + past changes
+        const res = await scheduleRepository.getSchedule(prefs.targetType, prefs.targetName, 0);
+        set({ archiveSchedule: { ...res, weekStart: targetIso }, isLoading: false });
+      }
     } catch {
       set({ isLoading: false });
     }
