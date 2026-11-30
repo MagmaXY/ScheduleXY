@@ -8,6 +8,7 @@ import { resolveScheduleWeekOffset } from '../utils/scheduleNav';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { searchNotes, searchEvents } from '../utils/smartSearch';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
+import { LinkifiedText } from '../components/common/LinkifiedText';
 import { ScheduleNote } from '../types/notes';
 import { toLocalDateIso, parseLocalDate, addDaysToIso } from '../utils/dateUtils';
 import { CalendarEvent } from '../types/api';
@@ -405,7 +406,7 @@ export const CalendarPage: React.FC = () => {
                 : 'text-[var(--md-text-primary)]'
             }`}
           >
-            {note.text}
+            <LinkifiedText text={note.text} />
           </p>
         </div>
 

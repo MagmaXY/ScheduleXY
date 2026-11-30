@@ -884,16 +884,28 @@ private fun NoteItemCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Text with markdown
+            // Text with markdown and clickable links
             val parsedText = MarkdownRenderer.parseMarkdown(note.text)
-            Text(
+            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            @Suppress("DEPRECATION")
+            androidx.compose.foundation.text.ClickableText(
                 text = parsedText,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 13.5.sp,
                     lineHeight = 17.sp,
+                    color = if (isCompleted) colorScheme.outlineVariant else colorScheme.onSurface,
                     textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
                 ),
-                color = if (isCompleted) colorScheme.outlineVariant else colorScheme.onSurface
+                onClick = { offset ->
+                    val urlAnnotation = parsedText.getStringAnnotations(tag = "URL", start = offset, end = offset).firstOrNull()
+                    if (urlAnnotation != null) {
+                        try {
+                            uriHandler.openUri(urlAnnotation.item)
+                        } catch (_: Exception) {}
+                    } else {
+                        onEdit()
+                    }
+                }
             )
 
             val noteAttachments = note.attachments.orEmpty()

@@ -4,6 +4,7 @@ import { usePreferencesStore } from '../store/preferencesStore';
 import { useScheduleStore } from '../store/scheduleStore';
 import { TargetSelector } from '../components/schedule/TargetSelector';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
+import { LinkifiedText } from '../components/common/LinkifiedText';
 import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download } from 'lucide-react';
 import { ScheduleNote } from '../types/notes';
 import { downloadAttachment, formatFileSize } from '../services/noteFilesService';
@@ -324,7 +325,7 @@ export const NotesPage: React.FC = () => {
                           : 'text-[var(--md-text-primary)]'
                       }`}
                     >
-                      {note.text}
+                      <LinkifiedText text={note.text} />
                     </p>
                   </div>
 

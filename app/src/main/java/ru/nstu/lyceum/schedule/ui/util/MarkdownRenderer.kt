@@ -11,6 +11,9 @@ import androidx.compose.ui.text.style.TextDecoration
 
 object MarkdownRenderer {
 
+    private val URL_REGEX = Regex("""(?i)(https?://[^\s<>()]+|www\.[^\s<>()]+)""")
+    private val TRAILING_PUNCT_REGEX = Regex("""[.,;:!?)]+$""")
+
     fun parseMarkdown(text: String): AnnotatedString {
         if (text.isEmpty()) return AnnotatedString("")
 
@@ -79,6 +82,38 @@ object MarkdownRenderer {
                                 append(italicText)
                                 pop()
                                 i = end + 1
+                            } else {
+                                append(trimmedLine[i])
+                                i++
+                            }
+                        }
+                        // URL: https://... or http://... or www....
+                        trimmedLine.startsWith("http://", i, ignoreCase = true) ||
+                            trimmedLine.startsWith("https://", i, ignoreCase = true) ||
+                            trimmedLine.startsWith("www.", i, ignoreCase = true) -> {
+                            val match = URL_REGEX.matchAt(trimmedLine, i)
+                            if (match != null) {
+                                val rawUrl = match.value
+                                val trailing = TRAILING_PUNCT_REGEX.find(rawUrl)?.value.orEmpty()
+                                val cleanUrl = if (trailing.isNotEmpty()) rawUrl.dropLast(trailing.length) else rawUrl
+                                val href = if (cleanUrl.startsWith("http://", ignoreCase = true) ||
+                                    cleanUrl.startsWith("https://", ignoreCase = true)
+                                ) cleanUrl else "https://$cleanUrl"
+
+                                pushStringAnnotation(tag = "URL", annotation = href)
+                                pushStyle(
+                                    SpanStyle(
+                                        color = Color(0xFF1A73E8),
+                                        textDecoration = TextDecoration.Underline
+                                    )
+                                )
+                                append(cleanUrl)
+                                pop()
+                                pop()
+                                if (trailing.isNotEmpty()) {
+                                    append(trailing)
+                                }
+                                i += rawUrl.length
                             } else {
                                 append(trimmedLine[i])
                                 i++

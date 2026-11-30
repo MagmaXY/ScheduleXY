@@ -6,6 +6,7 @@ import { LessonCard } from '../components/schedule/LessonCard';
 import { PairCard } from '../components/schedule/PairCard';
 import { WeekScheduleTable } from '../components/schedule/WeekScheduleTable';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
+import { LinkifiedText } from '../components/common/LinkifiedText';
 import { useScheduleStore } from '../store/scheduleStore';
 import { toLocalDateIso, parseLocalDate, formatWeekRangeGenitive, formatFullDateGenitive } from '../utils/dateUtils';
 import { usePreferencesStore } from '../store/preferencesStore';
@@ -419,7 +420,7 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
                         : 'text-[var(--md-text-secondary)] font-medium'
                     }`}
                   >
-                    {beforeLessonsNote.text}
+                    <LinkifiedText text={beforeLessonsNote.text} />
                   </p>
                 </div>
               </div>
@@ -570,7 +571,7 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
                         : 'text-[var(--md-text-secondary)] font-medium'
                     }`}
                   >
-                    {afterLessonsNote.text}
+                    <LinkifiedText text={afterLessonsNote.text} />
                   </p>
                 </div>
               </div>
