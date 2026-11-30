@@ -132,16 +132,18 @@ export const App: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 pb-[calc(5rem+var(--safe-area-bottom))] lg:pb-0">
-        <Header
-          realtimeState={realtimeState}
-          isLoading={isLoading}
-          onRefresh={() => {
-            const prefs = usePreferencesStore.getState();
-            loadSchedule(prefs.targetType, prefs.targetName, 0);
-          }}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenInfo={() => setInfoOpen(true)}
-        />
+        <div className="landscape-hide">
+          <Header
+            realtimeState={realtimeState}
+            isLoading={isLoading}
+            onRefresh={() => {
+              const prefs = usePreferencesStore.getState();
+              loadSchedule(prefs.targetType, prefs.targetName, 0);
+            }}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenInfo={() => setInfoOpen(true)}
+          />
+        </div>
 
         <main className="flex-1 flex flex-col">
           <Routes>
@@ -156,7 +158,9 @@ export const App: React.FC = () => {
       </div>
 
       {/* Bottom Navigation for Mobile */}
-      <NavigationBar currentTab={currentTab} onSelectTab={handleSelectTab} />
+      <div className="landscape-hide">
+        <NavigationBar currentTab={currentTab} onSelectTab={handleSelectTab} />
+      </div>
 
       {/* iOS Install Prompt Banner */}
       {showPrompt && <IOSInstallBanner onDismiss={dismiss} />}

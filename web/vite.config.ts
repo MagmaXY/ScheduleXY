@@ -31,7 +31,7 @@ export default defineConfig({
         theme_color: '#0F172A',
         background_color: '#0B0F17',
         display: 'standalone',
-        orientation: 'portrait-primary',
+        orientation: 'any',
         start_url: './#/',
         scope: './',
         icons: [
@@ -81,6 +81,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
         importScripts: ['push-sw.js'],
       },

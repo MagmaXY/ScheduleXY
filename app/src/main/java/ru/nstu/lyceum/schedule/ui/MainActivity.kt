@@ -739,7 +739,8 @@ class MainActivity : ComponentActivity() {
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     topBar = {
-                        HeaderView(
+                        if (!isLandscape) {
+                            HeaderView(
                             realtimeState = realtimeState,
                             isLoading = isLoading,
                             isDarkTheme = isDarkMode,
@@ -763,6 +764,7 @@ class MainActivity : ComponentActivity() {
                                 Toast.makeText(this@MainActivity, "Обновление...", Toast.LENGTH_SHORT).show()
                             }
                         )
+                        }
                     },
                     bottomBar = {
                         if (!isLandscape) {

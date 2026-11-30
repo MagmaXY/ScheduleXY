@@ -660,11 +660,63 @@ fun CalendarScreen(
             }
         }
 
+        val archiveWeeksInMonth = remember(archiveWeeks, displayedYear, displayedMonth) {
+            val monthStart = String.format(Locale.US, "%04d-%02d-01", displayedYear, displayedMonth + 1)
+            val nextMonthCal = Calendar.getInstance().apply {
+                set(displayedYear, displayedMonth, 1)
+                add(Calendar.MONTH, 1)
+            }
+            val monthEnd = String.format(Locale.US, "%04d-%02d-01", nextMonthCal.get(Calendar.YEAR), nextMonthCal.get(Calendar.MONTH) + 1)
+            archiveWeeks.mapIndexedNotNull { idx, isoMonday ->
+                if (isoMonday >= monthStart && isoMonday < monthEnd) {
+                    idx to isoMonday
+                } else {
+                    null
+                }
+            }
+        }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
+            if (archiveWeeksInMonth.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Архив:",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        archiveWeeksInMonth.forEach { (idx, isoMonday) ->
+                            val weekParam = -(idx + 1)
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.clickable {
+                                    onNavigateToSchedule(weekParam, 0)
+                                }
+                            ) {
+                                Text(
+                                    text = formatArchiveWeekChip(isoMonday),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             if (selectedScheduleNav != null) {
                 item {
                     val (weekOffset, dayIdx) = selectedScheduleNav

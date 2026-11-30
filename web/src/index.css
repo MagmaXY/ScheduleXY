@@ -45,3 +45,9 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--md-text-muted);
 }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .landscape-hide {
+    display: none !important;
+  }
+}

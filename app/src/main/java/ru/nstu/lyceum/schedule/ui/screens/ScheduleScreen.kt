@@ -195,8 +195,10 @@ fun ScheduleScreen(
             lastSingleDayIndex = selectedDayIndex
         }
     }
-    LaunchedEffect(isLandscape, selectedDayIndex) {
-        if (!isLandscape && selectedDayIndex == 6) {
+    LaunchedEffect(isLandscape) {
+        if (isLandscape && selectedDayIndex != 6) {
+            onDaySelected(6)
+        } else if (!isLandscape && selectedDayIndex == 6) {
             onDaySelected(lastSingleDayIndex)
         }
     }

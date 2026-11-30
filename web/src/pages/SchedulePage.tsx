@@ -269,35 +269,36 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
       }`}
     >
       {/* 1. Target Selector Header */}
-      <div className="px-3 pt-2.5 pb-1.5 bg-[var(--md-surface)]">
+      <div className="landscape-hide px-3 pt-2.5 pb-1.5 bg-[var(--md-surface)]">
         <TargetSelector onTargetChanged={() => loadSchedule()} />
       </div>
 
       {/* 2. Unified Day Selector with Clickable Date & "Вся" button on PC / landscape */}
-      <DaySelector
-        selectedDayIndex={selectedDayIndex}
-        currentDayIndex={activeDayIndex}
-        dateLabel={dateLabel}
-        isWeekView={effectiveWeekView}
-        weekRangeLabel={weekRangeLabel}
-        onSelectWeekView={canUseWeekView ? () => setIsWeekView(true) : undefined}
-        onDaySelected={(day) => {
-          setIsWeekView(false);
-          setSelectedDayIndex(day);
-        }}
-        onDateClick={handleDateClick}
-        weekActions={
-          <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={handleCopyWeekSchedule}
-              className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 transition-all"
-              title="Скопировать расписание на неделю"
-            >
-              {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-            </button>
-            {!isTeacher && (
+      <div className="landscape-hide">
+        <DaySelector
+          selectedDayIndex={selectedDayIndex}
+          currentDayIndex={activeDayIndex}
+          dateLabel={dateLabel}
+          isWeekView={effectiveWeekView}
+          weekRangeLabel={weekRangeLabel}
+          onSelectWeekView={canUseWeekView ? () => setIsWeekView(true) : undefined}
+          onDaySelected={(day) => {
+            setIsWeekView(false);
+            setSelectedDayIndex(day);
+          }}
+          onDateClick={handleDateClick}
+          weekActions={
+            <div className="flex items-center gap-0.5">
               <button
+                type="button"
+                onClick={handleCopyWeekSchedule}
+                className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 transition-all"
+                title="Скопировать расписание на неделю"
+              >
+                {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+              </button>
+              {!isTeacher && (
+                <button
                 type="button"
                 onClick={() => {
                   setNoteInitialDateIso(currentDateIso);
@@ -314,6 +315,7 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
           </div>
         }
       />
+      </div>
 
       {/* 3. Floating Copy & Note Action Icons lowered down well below the day selector (hidden in week view) */}
       {!effectiveWeekView && (

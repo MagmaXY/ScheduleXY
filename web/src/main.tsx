@@ -10,6 +10,17 @@ import './index.css';
 // Initialize OneSignal Push Notifications
 notificationService.init();
 
+// Auto-reload PWA once when a new Service Worker takes control
+if ('serviceWorker' in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!refreshing) {
+      refreshing = true;
+      window.location.reload();
+    }
+  });
+}
+
 // Intercept Yandex OAuth token from hash before React HashRouter attempts to parse it as a route
 yandexSyncService.handleAuthCallback();
 

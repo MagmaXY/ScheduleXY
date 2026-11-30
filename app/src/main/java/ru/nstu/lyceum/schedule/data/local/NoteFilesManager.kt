@@ -51,12 +51,16 @@ object NoteFilesManager {
                     "${context.packageName}.fileprovider",
                     internalFile
                 )
-                val mime = attachment.mimeType.ifBlank { guessMimeType(attachment.name) }
+                val mime = attachment.mimeType.takeIf { it.isNotBlank() && it != "*/*" && it != "application/octet-stream" }
+                    ?: guessMimeType(attachment.name)
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(uri, mime)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                context.startActivity(intent)
+                val chooser = Intent.createChooser(intent, "Открыть файл").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(chooser)
                 true to null
             } catch (_: Exception) {
                 false to "Нет приложения для открытия файла"
@@ -219,17 +223,114 @@ object NoteFilesManager {
         }
     }
 
+    private val EXTENSION_MIME_MAP = mapOf(
+        // Images
+        "jpg" to "image/jpeg",
+        "jpeg" to "image/jpeg",
+        "jpe" to "image/jpeg",
+        "png" to "image/png",
+        "webp" to "image/webp",
+        "gif" to "image/gif",
+        "bmp" to "image/bmp",
+        "svg" to "image/svg+xml",
+        "ico" to "image/x-icon",
+        "tif" to "image/tiff",
+        "tiff" to "image/tiff",
+        "heic" to "image/heic",
+        "heif" to "image/heif",
+        "avif" to "image/avif",
+        "psd" to "image/vnd.adobe.photoshop",
+        "raw" to "image/x-dcraw",
+        // Documents & Office
+        "pdf" to "application/pdf",
+        "doc" to "application/msword",
+        "docx" to "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "odt" to "application/vnd.oasis.opendocument.text",
+        "rtf" to "application/rtf",
+        "xls" to "application/vnd.ms-excel",
+        "xlsx" to "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "ods" to "application/vnd.oasis.opendocument.spreadsheet",
+        "csv" to "text/csv",
+        "tsv" to "text/tab-separated-values",
+        "ppt" to "application/vnd.ms-powerpoint",
+        "pptx" to "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "odp" to "application/vnd.oasis.opendocument.presentation",
+        // E-books
+        "epub" to "application/epub+zip",
+        "fb2" to "application/x-fictionbook+xml",
+        "mobi" to "application/x-mobipocket-ebook",
+        "azw3" to "application/vnd.amazon.ebook",
+        "djvu" to "image/vnd.djvu",
+        // Text & Code
+        "txt" to "text/plain",
+        "md" to "text/markdown",
+        "markdown" to "text/markdown",
+        "log" to "text/plain",
+        "json" to "application/json",
+        "xml" to "application/xml",
+        "yaml" to "text/yaml",
+        "yml" to "text/yaml",
+        "html" to "text/html",
+        "htm" to "text/html",
+        "css" to "text/css",
+        "js" to "application/javascript",
+        "ts" to "text/typescript",
+        "py" to "text/x-python",
+        "java" to "text/x-java-source",
+        "kt" to "text/x-kotlin",
+        "c" to "text/x-c",
+        "cpp" to "text/x-c++src",
+        "h" to "text/x-chdr",
+        "cs" to "text/plain",
+        "php" to "application/x-httpd-php",
+        "sh" to "application/x-sh",
+        "sql" to "application/sql",
+        "ini" to "text/plain",
+        "conf" to "text/plain",
+        // Archives
+        "zip" to "application/zip",
+        "rar" to "application/vnd.rar",
+        "7z" to "application/x-7z-compressed",
+        "tar" to "application/x-tar",
+        "gz" to "application/gzip",
+        "bz2" to "application/x-bzip2",
+        "xz" to "application/x-xz",
+        "iso" to "application/x-iso9660-image",
+        // Audio
+        "mp3" to "audio/mpeg",
+        "wav" to "audio/wav",
+        "ogg" to "audio/ogg",
+        "oga" to "audio/ogg",
+        "flac" to "audio/flac",
+        "aac" to "audio/aac",
+        "m4a" to "audio/mp4",
+        "wma" to "audio/x-ms-wma",
+        "opus" to "audio/opus",
+        "mid" to "audio/midi",
+        "midi" to "audio/midi",
+        // Video
+        "mp4" to "video/mp4",
+        "mkv" to "video/x-matroska",
+        "avi" to "video/x-msvideo",
+        "mov" to "video/quicktime",
+        "wmv" to "video/x-ms-wmv",
+        "webm" to "video/webm",
+        "flv" to "video/x-flv",
+        "3gp" to "video/3gpp",
+        "m4v" to "video/x-m4v",
+        // Fonts & Apps
+        "ttf" to "font/ttf",
+        "otf" to "font/otf",
+        "woff" to "font/woff",
+        "woff2" to "font/woff2",
+        "apk" to "application/vnd.android.package-archive"
+    )
+
     private fun guessMimeType(name: String): String {
-        return when (name.substringAfterLast('.', "").lowercase()) {
-            "jpg", "jpeg" -> "image/jpeg"
-            "png" -> "image/png"
-            "webp" -> "image/webp"
-            "gif" -> "image/gif"
-            "pdf" -> "application/pdf"
-            "doc" -> "application/msword"
-            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            "txt" -> "text/plain"
-            else -> "application/octet-stream"
-        }
+        val ext = name.substringAfterLast('.', "").lowercase()
+        if (ext.isEmpty()) return "*/*"
+        return EXTENSION_MIME_MAP[ext]
+            ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            ?: "*/*"
     }
 }
