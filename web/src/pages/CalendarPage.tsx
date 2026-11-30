@@ -758,7 +758,7 @@ export const CalendarPage: React.FC = () => {
       <div className="space-y-2 pt-2 border-t border-[var(--md-border-light)] lg:border-t-0 lg:pt-0">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-xs text-[var(--md-text-muted)]">
-            Ближайшие события (21 день)
+            Ближайшие события (3 недели)
           </h3>
         </div>
 
