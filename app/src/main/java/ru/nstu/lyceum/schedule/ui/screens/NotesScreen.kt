@@ -885,7 +885,7 @@ private fun NoteItemCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             // Text with markdown and clickable links
-            val parsedText = MarkdownRenderer.parseMarkdown(note.text)
+            val parsedText = MarkdownRenderer.parseMarkdown(note.text, linkify = true)
             val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
             @Suppress("DEPRECATION")
             androidx.compose.foundation.text.ClickableText(

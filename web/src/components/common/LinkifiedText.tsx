@@ -35,7 +35,7 @@ export const LinkifiedText: React.FC<LinkifiedTextProps> = ({ text }) => {
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
-        className="text-[var(--nika-subject)] underline underline-offset-2 hover:opacity-80 break-all"
+        className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:opacity-80 break-all"
       >
         {cleanUrl}
       </a>

@@ -680,6 +680,43 @@ fun NoteEditDialog(
                     )
                 )
 
+                val extractedUrls = remember(textFieldValue.text) {
+                    Regex("""(?i)(https?://[^\s<>()]+|www\.[^\s<>()]+)""")
+                        .findAll(textFieldValue.text)
+                        .map { it.value.trimEnd('.', ',', ';', ':', '!', '?', ')') }
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .toList()
+                }
+                if (extractedUrls.isNotEmpty()) {
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Ссылки в тексте:",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colorScheme.onSurfaceVariant
+                        )
+                        extractedUrls.forEach { rawUrl ->
+                            val href = if (rawUrl.startsWith("http://", ignoreCase = true) ||
+                                rawUrl.startsWith("https://", ignoreCase = true)
+                            ) rawUrl else "https://$rawUrl"
+                            Text(
+                                text = rawUrl,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = androidx.compose.ui.graphics.Color(0xFF1A73E8),
+                                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+                                ),
+                                modifier = Modifier.clickable {
+                                    try {
+                                        uriHandler.openUri(href)
+                                    } catch (_: Exception) {}
+                                }
+                            )
+                        }
+                    }
+                }
+
                 if (isSlotInPast) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(

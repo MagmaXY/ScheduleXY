@@ -521,6 +521,31 @@ export const NoteEditDialog: React.FC<Props> = ({
               autoFocus
             />
 
+            {(() => {
+              const matches = text.match(/(https?:\/\/[^\s<>()]+|www\.[^\s<>()]+)/gi) || [];
+              const urls = Array.from(new Set(matches.map((u) => u.replace(/[.,;:!?)]+$/, '')).filter(Boolean)));
+              if (urls.length === 0) return null;
+              return (
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-[11px] font-semibold text-[var(--md-text-muted)]">Ссылки:</span>
+                  {urls.map((u) => {
+                    const href = /^https?:\/\//i.test(u) ? u : `https://${u}`;
+                    return (
+                      <a
+                        key={u}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:opacity-80 break-all"
+                      >
+                        {u}
+                      </a>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+
             {isSlotInPastValue && (
               <p className="text-xs text-red-500 font-semibold mt-1">
                 Выбранное время уже прошло. Нельзя сохранить запись на прошедшее время.

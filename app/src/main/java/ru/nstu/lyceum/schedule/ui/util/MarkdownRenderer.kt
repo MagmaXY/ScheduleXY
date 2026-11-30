@@ -14,7 +14,7 @@ object MarkdownRenderer {
     private val URL_REGEX = Regex("""(?i)(https?://[^\s<>()]+|www\.[^\s<>()]+)""")
     private val TRAILING_PUNCT_REGEX = Regex("""[.,;:!?)]+$""")
 
-    fun parseMarkdown(text: String): AnnotatedString {
+    fun parseMarkdown(text: String, linkify: Boolean = false): AnnotatedString {
         if (text.isEmpty()) return AnnotatedString("")
 
         val lines = text.lines()
@@ -88,9 +88,9 @@ object MarkdownRenderer {
                             }
                         }
                         // URL: https://... or http://... or www....
-                        trimmedLine.startsWith("http://", i, ignoreCase = true) ||
+                        linkify && (trimmedLine.startsWith("http://", i, ignoreCase = true) ||
                             trimmedLine.startsWith("https://", i, ignoreCase = true) ||
-                            trimmedLine.startsWith("www.", i, ignoreCase = true) -> {
+                            trimmedLine.startsWith("www.", i, ignoreCase = true)) -> {
                             val match = URL_REGEX.matchAt(trimmedLine, i)
                             if (match != null) {
                                 val rawUrl = match.value
