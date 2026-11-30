@@ -920,12 +920,14 @@ private fun NoteItemCard(
                                 .fillMaxWidth()
                                 .clickable {
                                     coroutineScope.launch {
-                                        val (_, msg) = NoteFilesManager.saveAttachmentToPublicFolder(
+                                        val (_, msg) = NoteFilesManager.openOrDownloadAttachment(
                                             context = context,
                                             attachment = att,
                                             remoteBytesFetcher = onDownloadRemoteFile
                                         )
-                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        if (msg != null) {
+                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                 }
                         ) {
