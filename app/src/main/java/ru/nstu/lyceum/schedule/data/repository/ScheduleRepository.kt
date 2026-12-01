@@ -62,7 +62,12 @@ class ScheduleRepository(
                         if (!isTeacher && norm(clsName) == normTarget) continue
                         val clsDay = clsSched.days.getOrNull(dayIdx) ?: continue
                         val clsLesson = clsDay.lessons.firstOrNull { it.num == lesson.num }
-                        val clsChanges = clsSched.getChangesForLesson(dayIdx, lesson.num).filter { !it.isCancelledLesson }
+                        val clsWithFreshChanges = if (response.changes != null) {
+                            clsSched.copy(changes = response.changes, weekStart = response.weekStart ?: clsSched.weekStart)
+                        } else {
+                            clsSched
+                        }
+                        val clsChanges = clsWithFreshChanges.getChangesForLesson(dayIdx, lesson.num).filter { !it.isCancelledLesson }
                         val hasSubgroupMatch = clsLesson?.subgroups?.any { csg ->
                             val cTeacher = norm(csg.teacher)
                             val cRoom = normRoom(csg.room)

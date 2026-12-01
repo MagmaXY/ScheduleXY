@@ -787,10 +787,12 @@ private fun renderSubgroup(
         !sgChange?.teacher.isNullOrBlank() -> sgChange!!.teacher!!
         else -> sg.teacher ?: ""
     }
-    val displayClass = when {
-        !sgChange?.className.isNullOrBlank() -> sgChange!!.className!!
-        else -> sg.className ?: ""
-    }
+    val displayClass = listOfNotNull(sgChange?.className, sg.className)
+        .flatMap { it.split(",") }
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .joinToString(", ")
     val groupStr = formatWidgetGroup(sg.label)
 
     val sb = SpannableStringBuilder()

@@ -77,18 +77,24 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
                   className={`flex items-center flex-wrap gap-1 ${metaSizeClass} text-[var(--nika-cancel)]`}
                 >
                   {isTeacherMode ? (
-                    className && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTeacherClassClick?.(className);
-                        }}
-                        className="px-1 py-0.5 rounded font-bold border border-[var(--md-border-light)] text-[var(--nika-cancel)] line-through hover:bg-[var(--md-surface-variant)] transition-colors"
-                      >
-                        {className}
-                      </button>
-                    )
+                    className &&
+                      className
+                        .split(',')
+                        .map((c) => c.trim())
+                        .filter(Boolean)
+                        .map((clsItem) => (
+                          <button
+                            key={clsItem}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onTeacherClassClick?.(clsItem);
+                            }}
+                            className="px-1 py-0.5 rounded font-bold border border-[var(--md-border-light)] text-[var(--nika-cancel)] line-through hover:bg-[var(--md-surface-variant)] transition-colors"
+                          >
+                            {clsItem}
+                          </button>
+                        ))
                   ) : (
                     <>
                       {teacher && (
@@ -243,13 +249,17 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
           : lesson.subgroups.length <= 1
           ? changes.find((c) => c.room?.trim())?.room
           : undefined;
-        const displayClass = sgChange?.className?.trim()
-          ? sgChange.className
-          : sg.className?.trim()
-          ? sg.className
-          : lesson.subgroups.length <= 1
-          ? changes.find((c) => c.className?.trim())?.className
-          : undefined;
+        const displayClass = (() => {
+          const parts = [
+            sgChange?.className,
+            sg.className,
+            lesson.subgroups.length <= 1 ? changes.find((c) => c.className?.trim())?.className : undefined,
+          ]
+            .filter(Boolean)
+            .flatMap((c) => c!.split(',').map((x) => x.trim()))
+            .filter(Boolean);
+          return parts.length > 0 ? Array.from(new Set(parts)).join(', ') : undefined;
+        })();
 
         const subjectColor = isSgCancelled
           ? 'text-[var(--nika-cancel)]'

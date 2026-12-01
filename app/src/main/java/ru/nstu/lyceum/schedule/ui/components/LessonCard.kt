@@ -277,7 +277,8 @@ fun LessonCard(
                                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
                                 ) {
                                     if (isTeacherMode) {
-                                        if (className != null) {
+                                        val classNames = className?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+                                        classNames.forEach { clsItem ->
                                             Box(
                                                 modifier = Modifier
                                                     .border(
@@ -288,13 +289,13 @@ fun LessonCard(
                                                     .clip(RoundedCornerShape(3.dp))
                                                     .then(
                                                         if (onTeacherClassClick != null) {
-                                                            Modifier.clickable { onTeacherClassClick(className) }
+                                                            Modifier.clickable { onTeacherClassClick(clsItem) }
                                                         } else Modifier
                                                     )
                                                     .padding(horizontal = 3.dp, vertical = 1.dp)
                                             ) {
                                                 Text(
-                                                    text = className,
+                                                    text = clsItem,
                                                     style = MaterialTheme.typography.bodySmall.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 12.sp
@@ -521,12 +522,17 @@ fun LessonCard(
                                 lesson.subgroups.size <= 1 -> allChanges.firstOrNull { !it.room.isNullOrBlank() }?.room
                                 else -> null
                             }
-                            val displayClass = when {
-                                !sgChange?.className.isNullOrBlank() -> sgChange!!.className
-                                !sg.className.isNullOrBlank() -> sg.className
-                                lesson.subgroups.size <= 1 -> allChanges.firstOrNull { !it.className.isNullOrBlank() }?.className
-                                else -> null
-                            }
+                            val displayClass = listOfNotNull(
+                                sgChange?.className,
+                                sg.className,
+                                if (baseSubgroups.size <= 1) allChanges.firstOrNull { !it.className.isNullOrBlank() }?.className else null
+                            )
+                                .flatMap { it.split(",") }
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() }
+                                .distinct()
+                                .joinToString(", ")
+                                .takeIf { it.isNotEmpty() }
 
                             val subjectColor = when {
                                 isSgCancelled -> nika.cancel

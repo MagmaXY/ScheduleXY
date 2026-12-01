@@ -150,7 +150,10 @@ export const scheduleRepository = {
                       }
                       return Boolean(sgTeacher && cTeacher === sgTeacher && sgRoom && cRoom === sgRoom);
                     });
-                    const clsChanges = getChangesForLesson(clsSched, dayIdx, lesson.num).filter(
+                    const clsWithFreshChanges = res.changes
+                      ? { ...clsSched, changes: res.changes, weekStart: res.weekStart || clsSched.weekStart }
+                      : clsSched;
+                    const clsChanges = getChangesForLesson(clsWithFreshChanges, dayIdx, lesson.num).filter(
                       (c) => !isCancelledLesson(c)
                     );
                     const hasChangeMatch = clsChanges.some((ch) => {
