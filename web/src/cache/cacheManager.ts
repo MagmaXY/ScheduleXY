@@ -81,13 +81,14 @@ export const cacheManager = {
         if (strKey.startsWith('schedule_') && strKey.endsWith('_week_0')) {
           const item = await get<ScheduleResponse>(strKey);
           if (item) {
+            const effectiveChanges = changes || item.changes;
             const updated: ScheduleResponse = {
               ...item,
               exportDate: exportDate || item.exportDate,
-              changes: changes || item.changes,
+              changes: effectiveChanges,
               hasChanges: Boolean(
-                (changes?.class && Object.keys(changes.class).length > 0) ||
-                  (changes?.teacher && Object.keys(changes.teacher).length > 0)
+                (effectiveChanges?.class && Object.keys(effectiveChanges.class).length > 0) ||
+                  (effectiveChanges?.teacher && Object.keys(effectiveChanges.teacher).length > 0)
               ),
             };
             await set(strKey, updated);

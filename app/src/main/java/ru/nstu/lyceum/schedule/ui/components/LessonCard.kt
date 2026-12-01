@@ -216,8 +216,8 @@ fun LessonCard(
             // 3. Content Column (Subject, Teacher, Group, Room)
             Column(modifier = Modifier.weight(1f)) {
                 when {
-                    // Empty Lesson with no cancellation
-                    lesson.subgroups.isEmpty() && !isTotalCancelled -> {
+                    // Empty Lesson with no cancellation and no added change
+                    lesson.subgroups.isEmpty() && !isTotalCancelled && allChanges.none { !it.isCancelledLesson } -> {
                         Text(
                             text = "—",
                             style = MaterialTheme.typography.bodyMedium,
@@ -416,7 +416,45 @@ fun LessonCard(
 
                     // Normal Lesson or Subgroup Change / Replacement
                     else -> {
-                        lesson.subgroups.forEachIndexed { index, sg ->
+                        val baseSubgroups = if (lesson.subgroups.isEmpty()) {
+                            allChanges.filter { !it.isCancelledLesson }.map { c ->
+                                Subgroup(
+                                    label = c.group ?: c.subgroup ?: c.label,
+                                    subject = c.subject,
+                                    teacher = c.teacher,
+                                    room = c.room,
+                                    className = c.className
+                                )
+                            }
+                        } else {
+                            lesson.subgroups
+                        }
+                        val effectiveSubgroups = if (!isTeacherMode || baseSubgroups.size <= 1) {
+                            baseSubgroups
+                        } else {
+                            val grouped = mutableListOf<Subgroup>()
+                            for (sg in baseSubgroups) {
+                                val subj = (sg.subject ?: "").lowercase().trim()
+                                val room = (sg.room ?: "").trim().removePrefix("(").removeSuffix(")").lowercase()
+                                val idx = grouped.indexOfFirst { g ->
+                                    (g.subject ?: "").lowercase().trim() == subj &&
+                                        (g.room ?: "").trim().removePrefix("(").removeSuffix(")").lowercase() == room
+                                }
+                                if (idx >= 0) {
+                                    val existing = grouped[idx]
+                                    val parts = listOfNotNull(existing.className, sg.className)
+                                        .flatMap { it.split(",") }
+                                        .map { it.trim() }
+                                        .filter { it.isNotEmpty() }
+                                        .distinct()
+                                    grouped[idx] = existing.copy(className = parts.joinToString(", "))
+                                } else {
+                                    grouped.add(sg)
+                                }
+                            }
+                            grouped
+                        }
+                        effectiveSubgroups.forEachIndexed { index, sg ->
                             if (index > 0) {
                                 Spacer(modifier = Modifier.height(5.dp))
                             }
@@ -524,7 +562,7 @@ fun LessonCard(
                                                     .clip(RoundedCornerShape(3.dp))
                                                     .then(
                                                         if (onTeacherClassClick != null) {
-                                                            Modifier.clickable { onTeacherClassClick(className) }
+                                                            Modifier.clickable { onTeacherClassClick(className.substringBefore(",").trim()) }
                                                         } else Modifier
                                                     )
                                                     .padding(horizontal = 3.dp, vertical = 1.dp)
@@ -616,6 +654,40 @@ fun LessonCard(
                                                     color = when {
                                                         isSgCancelled -> nika.cancel
                                                         isTeacherChanged -> nika.change
+                                                        else -> nika.teacher
+                                                    },
+                                                    textDecoration = if (isSgCancelled) TextDecoration.LineThrough else null
+                                                )
+                                            }
+                                        }
+
+                                        val combinedClass = displayClass?.takeIf { it.isNotBlank() }
+                                        if (combinedClass != null) {
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .border(
+                                                        width = 0.5.dp,
+                                                        color = colorScheme.outline.copy(alpha = 0.35f),
+                                                        shape = RoundedCornerShape(3.dp)
+                                                    )
+                                                    .clip(RoundedCornerShape(3.dp))
+                                                    .then(
+                                                        if (onTeacherClassClick != null) {
+                                                            Modifier.clickable { onTeacherClassClick(combinedClass.substringBefore(",").trim()) }
+                                                        } else Modifier
+                                                    )
+                                                    .padding(horizontal = 3.dp, vertical = 1.dp)
+                                            ) {
+                                                Text(
+                                                    text = combinedClass,
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 12.sp
+                                                    ),
+                                                    color = when {
+                                                        isSgCancelled -> nika.cancel
+                                                        isClassChanged -> nika.change
                                                         else -> nika.teacher
                                                     },
                                                     textDecoration = if (isSgCancelled) TextDecoration.LineThrough else null

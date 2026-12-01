@@ -16,7 +16,7 @@ import { processLessons } from '../domain/schedulePairMerger';
 import { getChangesForLesson, isScheduleForTeacher } from '../types/api';
 import { Copy, Edit, Check } from 'lucide-react';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
-import { useCanUseWeekView } from '../hooks/useCanUseWeekView';
+import { useCanUseWeekView, useIsMobileLandscape } from '../hooks/useCanUseWeekView';
 
 interface Props {
   realtimeState: RealtimeState;
@@ -46,8 +46,9 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
   const [noteInitialLessonNum, setNoteInitialLessonNum] = useState<number | null>(null);
   const [noteInitialDateIso, setNoteInitialDateIso] = useState<string | null>(null);
   const canUseWeekView = useCanUseWeekView();
+  const isMobileLandscape = useIsMobileLandscape();
   const [isWeekView, setIsWeekView] = useState(false);
-  const effectiveWeekView = canUseWeekView && isWeekView;
+  const effectiveWeekView = isMobileLandscape || (canUseWeekView && isWeekView);
   const [copied, setCopied] = useState(false);
 
   const isTeacher = isScheduleForTeacher(currentSchedule);

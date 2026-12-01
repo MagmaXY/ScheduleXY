@@ -120,32 +120,41 @@ data class ScheduleResponse(
         } ?: return emptyList()
         val lessonDate = ws.plusDays(dayIndex.toLong())
         val dateStr = String.format(java.util.Locale.US, "%02d.%02d.%04d", lessonDate.dayOfMonth, lessonDate.monthValue, lessonDate.year)
-        val normalizedTarget = target.trim().replace("\\s+".toRegex(), " ")
+        fun norm(v: String?): String = (v ?: "").trim().replace("\\s+".toRegex(), " ").replace('ё', 'е').replace('Ё', 'Е').lowercase()
+        val normalizedTarget = norm(target)
 
-        val map = if (isTeacher) changes?.teacherChanges else changes?.classChanges
-        if (map.isNullOrEmpty()) return emptyList()
+        fun collectFromMap(map: Map<String, ScheduleChangeItem>?): List<ScheduleChangeItem> {
+            if (map.isNullOrEmpty()) return emptyList()
+            val results = mutableListOf<ScheduleChangeItem>()
+            for ((key, item) in map) {
+                val parts = key.split("|")
+                val keyTarget = norm(parts.getOrNull(0))
+                val keyDate = parts.getOrNull(1)?.trim()
+                val keyNum = parts.getOrNull(2)?.trim()?.toIntOrNull()
+                val keyGrp = parts.getOrNull(3)?.trim()
 
-        val results = mutableListOf<ScheduleChangeItem>()
-        for ((key, item) in map) {
-            val parts = key.split("|")
-            val keyTarget = parts.getOrNull(0)?.trim()?.replace("\\s+".toRegex(), " ")
-            val keyDate = parts.getOrNull(1)?.trim()
-            val keyNum = parts.getOrNull(2)?.trim()?.toIntOrNull()
-            val keyGrp = parts.getOrNull(3)?.trim()
+                val classList = (item.className ?: "").split(",").map { norm(it) }.filter { it.isNotEmpty() }
+                val matchesTarget = keyTarget == normalizedTarget ||
+                    classList.contains(normalizedTarget) ||
+                    norm(item.teacher) == normalizedTarget
 
-            val matchesTarget = keyTarget?.equals(normalizedTarget, ignoreCase = true) == true ||
-                item.className?.trim()?.equals(normalizedTarget, ignoreCase = true) == true ||
-                item.teacher?.trim()?.equals(normalizedTarget, ignoreCase = true) == true
+                val matchesDate = keyDate == dateStr || item.dateStr == dateStr
+                val matchesNum = keyNum == lessonNum || item.lessonNum == lessonNum
 
-            val matchesDate = keyDate == dateStr || item.dateStr == dateStr
-            val matchesNum = keyNum == lessonNum || item.lessonNum == lessonNum
-
-            if (matchesTarget && matchesDate && matchesNum) {
-                val enriched = if (!keyGrp.isNullOrBlank() && item.group.isNullOrBlank()) {
-                    item.copy(group = keyGrp)
-                } else item
-                results.add(enriched)
+                if (matchesTarget && matchesDate && matchesNum) {
+                    val enriched = if (!keyGrp.isNullOrBlank() && item.group.isNullOrBlank()) {
+                        item.copy(group = keyGrp)
+                    } else item
+                    results.add(enriched)
+                }
             }
+            return results
+        }
+
+        val primaryMap = if (isTeacher) changes?.teacherChanges else changes?.classChanges
+        val results = collectFromMap(primaryMap)
+        if (results.isEmpty() && isTeacher) {
+            return collectFromMap(changes?.classChanges)
         }
         return results
     }

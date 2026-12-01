@@ -100,10 +100,11 @@ class CacheManager(context: Context) {
             files?.forEach { file ->
                 try {
                     val sched = gson.fromJson(file.readText(), ScheduleResponse::class.java) ?: return@forEach
+                    val effectiveChanges = changes ?: sched.changes
                     val updated = sched.copy(
                         exportDate = exportDate ?: sched.exportDate,
-                        changes = changes ?: sched.changes,
-                        hasChanges = (changes?.classChanges?.isNotEmpty() == true || changes?.teacherChanges?.isNotEmpty() == true)
+                        changes = effectiveChanges,
+                        hasChanges = (effectiveChanges?.classChanges?.isNotEmpty() == true || effectiveChanges?.teacherChanges?.isNotEmpty() == true)
                     )
                     file.writeText(gson.toJson(updated))
                 } catch (_: Exception) {}

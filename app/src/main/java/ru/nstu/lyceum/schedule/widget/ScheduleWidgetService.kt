@@ -282,7 +282,7 @@ class ScheduleRemoteViewsFactory(private val context: Context) : RemoteViewsServ
                     }
                 }
 
-                if (lesson.subgroups.isEmpty()) {
+                if (lesson.subgroups.isEmpty() && !isTotalCancelled && allChanges.none { !it.isCancelledLesson }) {
                     views.setTextViewText(R.id.item_lsn_subject, "—")
                     views.setTextColor(R.id.item_lsn_subject, numColor)
                     views.setViewVisibility(R.id.item_lsn_room, View.GONE)
@@ -337,9 +337,47 @@ class ScheduleRemoteViewsFactory(private val context: Context) : RemoteViewsServ
                         views.setViewVisibility(R.id.item_sg2_container, View.GONE)
                     }
                 } else {
-                    val sg1 = lesson.subgroups[0]
-                    val sgChange1 = findWidgetChangeForSubgroup(sg1, allChanges, lesson.subgroups)
-                    val (isCancelled1, isReplaced1) = evaluateWidgetSubgroupChange(sg1, allChanges, lesson.subgroups)
+                    val baseSubgroups = if (lesson.subgroups.isEmpty()) {
+                        allChanges.filter { !it.isCancelledLesson }.map { c ->
+                            Subgroup(
+                                label = c.group ?: c.subgroup ?: c.label,
+                                subject = c.subject,
+                                teacher = c.teacher,
+                                room = c.room,
+                                className = c.className
+                            )
+                        }
+                    } else {
+                        lesson.subgroups
+                    }
+                    val effectiveSubgroups = if (!isTeacherMode || baseSubgroups.size <= 1) {
+                        baseSubgroups
+                    } else {
+                        val grouped = mutableListOf<Subgroup>()
+                        for (sg in baseSubgroups) {
+                            val subj = (sg.subject ?: "").lowercase().trim()
+                            val room = (sg.room ?: "").trim().removePrefix("(").removeSuffix(")").lowercase()
+                            val idx = grouped.indexOfFirst { g ->
+                                (g.subject ?: "").lowercase().trim() == subj &&
+                                    (g.room ?: "").trim().removePrefix("(").removeSuffix(")").lowercase() == room
+                            }
+                            if (idx >= 0) {
+                                val existing = grouped[idx]
+                                val parts = listOfNotNull(existing.className, sg.className)
+                                    .flatMap { it.split(",") }
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .distinct()
+                                grouped[idx] = existing.copy(className = parts.joinToString(", "))
+                            } else {
+                                grouped.add(sg)
+                            }
+                        }
+                        grouped
+                    }
+                    val sg1 = effectiveSubgroups[0]
+                    val sgChange1 = findWidgetChangeForSubgroup(sg1, allChanges, effectiveSubgroups)
+                    val (isCancelled1, isReplaced1) = evaluateWidgetSubgroupChange(sg1, allChanges, effectiveSubgroups)
                     renderSubgroup(
                         views = views,
                         subjectViewId = R.id.item_lsn_subject,
@@ -360,11 +398,11 @@ class ScheduleRemoteViewsFactory(private val context: Context) : RemoteViewsServ
                         classColor = classColor
                     )
 
-                    if (lesson.subgroups.size > 1) {
+                    if (effectiveSubgroups.size > 1) {
                         views.setViewVisibility(R.id.item_sg2_container, View.VISIBLE)
-                        val sg2 = lesson.subgroups[1]
-                        val sgChange2 = findWidgetChangeForSubgroup(sg2, allChanges, lesson.subgroups)
-                        val (isCancelled2, isReplaced2) = evaluateWidgetSubgroupChange(sg2, allChanges, lesson.subgroups)
+                        val sg2 = effectiveSubgroups[1]
+                        val sgChange2 = findWidgetChangeForSubgroup(sg2, allChanges, effectiveSubgroups)
+                        val (isCancelled2, isReplaced2) = evaluateWidgetSubgroupChange(sg2, allChanges, effectiveSubgroups)
                         renderSubgroup(
                             views = views,
                             subjectViewId = R.id.item_lsn_subject_2,
@@ -780,6 +818,22 @@ private fun renderSubgroup(
             } else {
                 sb.setSpan(StyleSpan(Typeface.ITALIC), start, end, 0)
             }
+        }
+    }
+
+    if (!isTeacherMode && displayClass.isNotBlank()) {
+        val start = sb.length
+        sb.append(if (sb.isNotEmpty()) " $displayClass" else displayClass)
+        val end = sb.length
+        if (isCancelled) {
+            sb.setSpan(ForegroundColorSpan(cancelColor), start, end, 0)
+            sb.setSpan(StrikethroughSpan(), start, end, 0)
+        } else if (isClassChanged) {
+            sb.setSpan(ForegroundColorSpan(changeColor), start, end, 0)
+            sb.setSpan(StyleSpan(Typeface.BOLD), start, end, 0)
+        } else {
+            sb.setSpan(ForegroundColorSpan(classColor), start, end, 0)
+            sb.setSpan(StyleSpan(Typeface.BOLD), start, end, 0)
         }
     }
 

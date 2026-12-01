@@ -137,33 +137,48 @@ export function getChangesForLesson(
   d.setDate(d.getDate() + dayIndex);
 
   const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-  const normalizedTarget = target.trim().replace(/\s+/g, ' ');
+  const norm = (v?: string | null) =>
+    (v || '').trim().replace(/\s+/g, ' ').replace(/ё/gi, 'е').toLowerCase();
+  const normalizedTarget = norm(target);
 
   const isTeacher = isScheduleForTeacher(schedule);
-  const map = isTeacher ? schedule.changes?.teacher : schedule.changes?.class;
-  if (!map) return [];
+  const primaryMap = isTeacher ? schedule.changes?.teacher : schedule.changes?.class;
 
-  const results: ScheduleChangeItem[] = [];
-  for (const [key, item] of Object.entries(map)) {
-    const keyParts = key.split('|');
-    const keyTarget = keyParts[0]?.trim().replace(/\s+/g, ' ');
-    const keyDate = keyParts[1]?.trim();
-    const keyNum = keyParts[2] ? parseInt(keyParts[2].trim(), 10) : null;
-    const keyGrp = keyParts[3]?.trim();
+  const collectFromMap = (map?: Record<string, ScheduleChangeItem> | null): ScheduleChangeItem[] => {
+    if (!map) return [];
+    const out: ScheduleChangeItem[] = [];
+    for (const [key, item] of Object.entries(map)) {
+      const keyParts = key.split('|');
+      const keyTarget = norm(keyParts[0]);
+      const keyDate = keyParts[1]?.trim();
+      const keyNum = keyParts[2] ? parseInt(keyParts[2].trim(), 10) : null;
+      const keyGrp = keyParts[3]?.trim();
 
-    const matchesTarget =
-      keyTarget?.toLowerCase() === normalizedTarget.toLowerCase() ||
-      item.className?.trim().toLowerCase() === normalizedTarget.toLowerCase() ||
-      item.teacher?.trim().toLowerCase() === normalizedTarget.toLowerCase();
+      const classList = (item.className || '')
+        .split(',')
+        .map((c) => norm(c))
+        .filter(Boolean);
 
-    const matchesDate = keyDate === dateStr || item.dateStr === dateStr;
-    const matchesNum = keyNum === lessonNum || item.lessonNum === lessonNum;
+      const matchesTarget =
+        keyTarget === normalizedTarget ||
+        classList.includes(normalizedTarget) ||
+        norm(item.teacher) === normalizedTarget;
 
-    if (matchesTarget && matchesDate && matchesNum) {
-      const enriched =
-        keyGrp && !item.group ? { ...item, group: keyGrp } : { ...item };
-      results.push(enriched);
+      const matchesDate = keyDate === dateStr || item.dateStr === dateStr;
+      const matchesNum = keyNum === lessonNum || item.lessonNum === lessonNum;
+
+      if (matchesTarget && matchesDate && matchesNum) {
+        const enriched =
+          keyGrp && !item.group ? { ...item, group: keyGrp } : { ...item };
+        out.push(enriched);
+      }
     }
+    return out;
+  };
+
+  const results = collectFromMap(primaryMap);
+  if (results.length === 0 && isTeacher && schedule.changes?.class) {
+    return collectFromMap(schedule.changes.class);
   }
   return results;
 }

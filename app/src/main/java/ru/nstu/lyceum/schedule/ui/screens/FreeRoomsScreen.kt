@@ -478,6 +478,7 @@ fun FreeRoomsScreen(
                                         placeholder = { Text("Введите пароль...", style = MaterialTheme.typography.bodyMedium) },
                                         modifier = Modifier.fillMaxWidth(),
                                         singleLine = true,
+                                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                                         isError = passwordError,
                                         supportingText = if (passwordError) {
                                             { Text("Неверный пароль", color = colorScheme.error) }

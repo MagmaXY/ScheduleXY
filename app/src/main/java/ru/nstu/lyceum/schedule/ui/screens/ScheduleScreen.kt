@@ -247,6 +247,7 @@ fun ScheduleScreen(
             }
         }
 
+        if (!isLandscape) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colorScheme.surface,
@@ -607,6 +608,7 @@ fun ScheduleScreen(
             }
         }
         HorizontalDivider(thickness = 0.5.dp, color = colorScheme.outlineVariant)
+        }
 
         // Lessons List Content with horizontal swipe support
         var totalDragX by remember { mutableFloatStateOf(0f) }

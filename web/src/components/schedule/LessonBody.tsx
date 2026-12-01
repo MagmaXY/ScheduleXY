@@ -90,18 +90,32 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
                       </button>
                     )
                   ) : (
-                    teacher && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTeacherClassClick?.(teacher);
-                        }}
-                        className="italic px-1 py-0.5 rounded border border-[var(--md-border-light)] text-[var(--nika-cancel)] line-through hover:bg-[var(--md-surface-variant)] transition-colors"
-                      >
-                        {teacher}
-                      </button>
-                    )
+                    <>
+                      {teacher && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTeacherClassClick?.(teacher);
+                          }}
+                          className="italic px-1 py-0.5 rounded border border-[var(--md-border-light)] text-[var(--nika-cancel)] line-through hover:bg-[var(--md-surface-variant)] transition-colors"
+                        >
+                          {teacher}
+                        </button>
+                      )}
+                      {className && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTeacherClassClick?.(className.split(',')[0].trim());
+                          }}
+                          className="px-1 py-0.5 rounded font-bold border border-[var(--md-border-light)] text-[var(--nika-cancel)] line-through hover:bg-[var(--md-surface-variant)] transition-colors"
+                        >
+                          {className}
+                        </button>
+                      )}
+                    </>
                   )}
                   {groupText && (
                     <span className="font-bold text-[var(--nika-cancel)] line-through">
@@ -129,9 +143,45 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
     );
   }
 
+  const effectiveSubgroups = React.useMemo(() => {
+    const baseSubgroups =
+      lesson.subgroups.length === 0 && !isTotalCancelled && changes.length > 0
+        ? changes
+            .filter((c) => !isCancelledLesson(c))
+            .map((c) => ({
+              label: c.group || c.subgroup || c.label || '',
+              subject: c.subject || '',
+              teacher: c.teacher || '',
+              room: c.room || '',
+              className: c.className || '',
+            }))
+        : lesson.subgroups;
+    if (!isTeacherMode || baseSubgroups.length <= 1) return baseSubgroups;
+    const grouped: typeof baseSubgroups = [];
+    for (const sg of baseSubgroups) {
+      const subj = normalizeSubject(sg.subject).toLowerCase().trim();
+      const room = (sg.room || '').trim().replace(/^\(|\)$/g, '').toLowerCase();
+      const existing = grouped.find(
+        (g) =>
+          normalizeSubject(g.subject).toLowerCase().trim() === subj &&
+          (g.room || '').trim().replace(/^\(|\)$/g, '').toLowerCase() === room
+      );
+      if (existing) {
+        const parts = [existing.className, sg.className]
+          .filter(Boolean)
+          .flatMap((c) => c!.split(',').map((x) => x.trim()))
+          .filter(Boolean);
+        existing.className = Array.from(new Set(parts)).join(', ');
+      } else {
+        grouped.push({ ...sg });
+      }
+    }
+    return grouped;
+  }, [lesson.subgroups, isTeacherMode, isTotalCancelled, changes]);
+
   return (
     <div className={compact ? 'space-y-1' : 'space-y-1.5'}>
-      {lesson.subgroups.map((sg, idx) => {
+      {effectiveSubgroups.map((sg, idx) => {
         const sgChange = findChangeForSubgroup(sg, changes, lesson.subgroups);
         const isSgCancelled = Boolean(sgChange && isCancelledLesson(sgChange));
 
@@ -242,24 +292,44 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
                   </button>
                 )
               ) : (
-                displayTeacher && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onTeacherClassClick?.(displayTeacher);
-                    }}
-                    className={`italic px-1 py-0.5 rounded border transition-colors hover:bg-[var(--md-surface-variant)] ${
-                      isSgCancelled
-                        ? 'text-[var(--nika-cancel)] line-through border-[var(--md-border-light)]'
-                        : isTeacherChanged
-                        ? 'text-[var(--nika-change)] border-[var(--nika-change)]/60'
-                        : 'text-[var(--nika-teacher)] border-[var(--md-border-light)]'
-                    }`}
-                  >
-                    {displayTeacher}
-                  </button>
-                )
+                <>
+                  {displayTeacher && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onTeacherClassClick?.(displayTeacher);
+                      }}
+                      className={`italic px-1 py-0.5 rounded border transition-colors hover:bg-[var(--md-surface-variant)] ${
+                        isSgCancelled
+                          ? 'text-[var(--nika-cancel)] line-through border-[var(--md-border-light)]'
+                          : isTeacherChanged
+                          ? 'text-[var(--nika-change)] border-[var(--nika-change)]/60'
+                          : 'text-[var(--nika-teacher)] border-[var(--md-border-light)]'
+                      }`}
+                    >
+                      {displayTeacher}
+                    </button>
+                  )}
+                  {displayClass && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onTeacherClassClick?.(displayClass.split(',')[0].trim());
+                      }}
+                      className={`px-1 py-0.5 rounded font-bold border transition-colors hover:bg-[var(--md-surface-variant)] ${
+                        isSgCancelled
+                          ? 'text-[var(--nika-cancel)] line-through border-[var(--md-border-light)]'
+                          : isClassChanged
+                          ? 'text-[var(--nika-change)] border-[var(--nika-change)]/60'
+                          : 'text-[var(--nika-teacher)] border-[var(--md-border-light)]'
+                      }`}
+                    >
+                      {displayClass}
+                    </button>
+                  )}
+                </>
               )}
 
               {groupText && (

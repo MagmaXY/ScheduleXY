@@ -526,7 +526,8 @@ fun SettingsDialog(
                             focusedBorderColor = colorScheme.primary,
                             unfocusedBorderColor = colorScheme.outlineVariant
                         ),
-                        singleLine = true
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
                     )
                 }
 
