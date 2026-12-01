@@ -61,8 +61,9 @@ class ScheduleRepository(
                         val clsName = clsSched.className?.trim() ?: continue
                         if (!isTeacher && norm(clsName) == normTarget) continue
                         val clsDay = clsSched.days.getOrNull(dayIdx) ?: continue
-                        val clsLesson = clsDay.lessons.firstOrNull { it.num == lesson.num } ?: continue
-                        val hasMatch = clsLesson.subgroups.any { csg ->
+                        val clsLesson = clsDay.lessons.firstOrNull { it.num == lesson.num }
+                        val clsChanges = clsSched.getChangesForLesson(dayIdx, lesson.num).filter { !it.isCancelledLesson }
+                        val hasSubgroupMatch = clsLesson?.subgroups?.any { csg ->
                             val cTeacher = norm(csg.teacher)
                             val cRoom = normRoom(csg.room)
                             if (isTeacher) {
@@ -70,8 +71,17 @@ class ScheduleRepository(
                             } else {
                                 sgTeacher.isNotEmpty() && cTeacher == sgTeacher && sgRoom.isNotEmpty() && cRoom == sgRoom
                             }
+                        } == true
+                        val hasChangeMatch = clsChanges.any { ch ->
+                            val cTeacher = norm(ch.teacher)
+                            val cRoom = normRoom(ch.room)
+                            if (isTeacher) {
+                                cTeacher == normTarget && (sgRoom.isEmpty() || cRoom.isEmpty() || cRoom == sgRoom)
+                            } else {
+                                sgTeacher.isNotEmpty() && cTeacher == sgTeacher && sgRoom.isNotEmpty() && cRoom == sgRoom
+                            }
                         }
-                        if (hasMatch && !matchedClasses.contains(clsName)) {
+                        if ((hasSubgroupMatch || hasChangeMatch) && !matchedClasses.contains(clsName)) {
                             matchedClasses.add(clsName)
                         }
                     }

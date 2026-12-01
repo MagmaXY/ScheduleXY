@@ -270,9 +270,11 @@ fun LessonCard(
                                 val room = formatRoom(rawRoom)
                                 val cleanRoom = rawRoom?.trim()?.removePrefix("(")?.removeSuffix(")") ?: ""
 
-                                Row(
+                                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                androidx.compose.foundation.layout.FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
                                 ) {
                                     if (isTeacherMode) {
                                         if (className != null) {
@@ -545,13 +547,15 @@ fun LessonCard(
 
                                 Spacer(modifier = Modifier.height(1.dp))
 
-                                Row(
+                                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                androidx.compose.foundation.layout.FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
                                 ) {
                                     if (isTeacherMode) {
-                                        val className = displayClass?.takeIf { it.isNotBlank() }
-                                        if (className != null) {
+                                        val classNames = displayClass?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+                                        classNames.forEach { clsItem ->
                                             Box(
                                                 modifier = Modifier
                                                     .border(
@@ -562,13 +566,13 @@ fun LessonCard(
                                                     .clip(RoundedCornerShape(3.dp))
                                                     .then(
                                                         if (onTeacherClassClick != null) {
-                                                            Modifier.clickable { onTeacherClassClick(className.substringBefore(",").trim()) }
+                                                            Modifier.clickable { onTeacherClassClick(clsItem) }
                                                         } else Modifier
                                                     )
                                                     .padding(horizontal = 3.dp, vertical = 1.dp)
                                             ) {
                                                 Text(
-                                                    text = className,
+                                                    text = clsItem,
                                                     style = MaterialTheme.typography.bodySmall.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 12.sp
@@ -661,9 +665,8 @@ fun LessonCard(
                                             }
                                         }
 
-                                        val combinedClass = displayClass?.takeIf { it.isNotBlank() }
-                                        if (combinedClass != null) {
-                                            Spacer(modifier = Modifier.width(6.dp))
+                                        val combinedClasses = displayClass?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+                                        combinedClasses.forEach { clsItem ->
                                             Box(
                                                 modifier = Modifier
                                                     .border(
@@ -674,13 +677,13 @@ fun LessonCard(
                                                     .clip(RoundedCornerShape(3.dp))
                                                     .then(
                                                         if (onTeacherClassClick != null) {
-                                                            Modifier.clickable { onTeacherClassClick(combinedClass.substringBefore(",").trim()) }
+                                                            Modifier.clickable { onTeacherClassClick(clsItem) }
                                                         } else Modifier
                                                     )
                                                     .padding(horizontal = 3.dp, vertical = 1.dp)
                                             ) {
                                                 Text(
-                                                    text = combinedClass,
+                                                    text = clsItem,
                                                     style = MaterialTheme.typography.bodySmall.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 12.sp

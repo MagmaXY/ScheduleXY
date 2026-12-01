@@ -273,24 +273,30 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
 
             <div className={`flex items-center flex-wrap gap-1 mt-0.5 ${metaSizeClass}`}>
               {isTeacherMode ? (
-                displayClass && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onTeacherClassClick?.(displayClass);
-                    }}
-                    className={`px-1 py-0.5 rounded font-bold border transition-colors hover:bg-[var(--md-surface-variant)] ${
-                      isSgCancelled
-                        ? 'text-[var(--nika-cancel)] line-through border-[var(--md-border-light)]'
-                        : isClassChanged
-                        ? 'text-[var(--nika-change)] border-[var(--nika-change)]/60'
-                        : 'text-[var(--nika-teacher)] border-[var(--md-border-light)]'
-                    }`}
-                  >
-                    {displayClass}
-                  </button>
-                )
+                displayClass &&
+                  displayClass
+                    .split(',')
+                    .map((c) => c.trim())
+                    .filter(Boolean)
+                    .map((clsItem) => (
+                      <button
+                        key={clsItem}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onTeacherClassClick?.(clsItem);
+                        }}
+                        className={`px-1 py-0.5 rounded font-bold border transition-colors hover:bg-[var(--md-surface-variant)] ${
+                          isSgCancelled
+                            ? 'text-[var(--nika-cancel)] line-through border-[var(--md-border-light)]'
+                            : isClassChanged
+                            ? 'text-[var(--nika-change)] border-[var(--nika-change)]/60'
+                            : 'text-[var(--nika-teacher)] border-[var(--md-border-light)]'
+                        }`}
+                      >
+                        {clsItem}
+                      </button>
+                    ))
               ) : (
                 <>
                   {displayTeacher && (
@@ -311,24 +317,30 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
                       {displayTeacher}
                     </button>
                   )}
-                  {displayClass && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onTeacherClassClick?.(displayClass.split(',')[0].trim());
-                      }}
-                      className={`px-1 py-0.5 rounded font-bold border transition-colors hover:bg-[var(--md-surface-variant)] ${
-                        isSgCancelled
-                          ? 'text-[var(--nika-cancel)] line-through border-[var(--md-border-light)]'
-                          : isClassChanged
-                          ? 'text-[var(--nika-change)] border-[var(--nika-change)]/60'
-                          : 'text-[var(--nika-teacher)] border-[var(--md-border-light)]'
-                      }`}
-                    >
-                      {displayClass}
-                    </button>
-                  )}
+                  {displayClass &&
+                    displayClass
+                      .split(',')
+                      .map((c) => c.trim())
+                      .filter(Boolean)
+                      .map((clsItem) => (
+                        <button
+                          key={clsItem}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTeacherClassClick?.(clsItem);
+                          }}
+                          className={`px-1 py-0.5 rounded font-bold border transition-colors hover:bg-[var(--md-surface-variant)] ${
+                            isSgCancelled
+                              ? 'text-[var(--nika-cancel)] line-through border-[var(--md-border-light)]'
+                              : isClassChanged
+                              ? 'text-[var(--nika-change)] border-[var(--nika-change)]/60'
+                              : 'text-[var(--nika-teacher)] border-[var(--md-border-light)]'
+                          }`}
+                        >
+                          {clsItem}
+                        </button>
+                      ))}
                 </>
               )}
 

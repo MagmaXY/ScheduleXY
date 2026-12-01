@@ -7,6 +7,8 @@ import {
   FreeRoomsResponse,
   FreeTeachersResponse,
   ScheduleChanges,
+  getChangesForLesson,
+  isCancelledLesson,
   ScheduleResponse,
   TeachersResponse,
 } from '../types/api';
@@ -140,8 +142,7 @@ export const scheduleRepository = {
                     if (!isTeacher && norm(clsName) === normTarget) continue;
                     const clsDay = clsSched.days[dayIdx];
                     const clsLesson = clsDay?.lessons.find((l) => l.num === lesson.num);
-                    if (!clsLesson) continue;
-                    const hasMatch = clsLesson.subgroups.some((csg) => {
+                    const hasSubgroupMatch = clsLesson?.subgroups.some((csg) => {
                       const cTeacher = norm(csg.teacher);
                       const cRoom = normRoom(csg.room);
                       if (isTeacher) {
@@ -149,7 +150,18 @@ export const scheduleRepository = {
                       }
                       return Boolean(sgTeacher && cTeacher === sgTeacher && sgRoom && cRoom === sgRoom);
                     });
-                    if (hasMatch && !matched.includes(clsName)) {
+                    const clsChanges = getChangesForLesson(clsSched, dayIdx, lesson.num).filter(
+                      (c) => !isCancelledLesson(c)
+                    );
+                    const hasChangeMatch = clsChanges.some((ch) => {
+                      const cTeacher = norm(ch.teacher);
+                      const cRoom = normRoom(ch.room);
+                      if (isTeacher) {
+                        return cTeacher === normTarget && (!sgRoom || !cRoom || cRoom === sgRoom);
+                      }
+                      return Boolean(sgTeacher && cTeacher === sgTeacher && sgRoom && cRoom === sgRoom);
+                    });
+                    if ((hasSubgroupMatch || hasChangeMatch) && !matched.includes(clsName)) {
                       matched.push(clsName);
                     }
                   }
