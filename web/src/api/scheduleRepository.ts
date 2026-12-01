@@ -130,9 +130,23 @@ export const scheduleRepository = {
             ...res,
             days: res.days.map((day, dayIdx) => ({
               ...day,
-              lessons: day.lessons.map((lesson) => ({
-                ...lesson,
-                subgroups: lesson.subgroups.map((sg) => {
+              lessons: day.lessons.map((lesson) => {
+                const targetSubgroups =
+                  lesson.subgroups.length > 0
+                    ? lesson.subgroups
+                    : getChangesForLesson(res, dayIdx, lesson.num)
+                        .filter((c) => !isCancelledLesson(c))
+                        .map((c) => ({
+                          label: c.group || c.subgroup || c.label || '',
+                          subject: c.subject || '',
+                          teacher: c.teacher || '',
+                          room: c.room || '',
+                          className: c.className || '',
+                        }));
+                if (targetSubgroups.length === 0) return lesson;
+                return {
+                  ...lesson,
+                  subgroups: targetSubgroups.map((sg) => {
                   const sgTeacher = norm(sg.teacher);
                   const sgRoom = normRoom(sg.room);
                   const matched: string[] = [];
@@ -178,7 +192,8 @@ export const scheduleRepository = {
                     className: Array.from(new Set([...existing, ...matched])).join(', '),
                   };
                 }),
-              })),
+                };
+              }),
             })),
           };
         }

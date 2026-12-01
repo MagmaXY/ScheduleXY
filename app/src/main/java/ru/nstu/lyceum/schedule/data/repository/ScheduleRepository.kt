@@ -91,8 +91,22 @@ class ScheduleRepository(
         val newDays = response.days.mapIndexed { dayIdx, day ->
             val dateStr = dayDateStrs.getOrElse(dayIdx) { "" }
             val newLessons = day.lessons.map { lesson ->
-                if (lesson.subgroups.isEmpty()) return@map lesson
-                val newSubgroups = lesson.subgroups.map { sg ->
+                val targetSubgroups = if (lesson.subgroups.isNotEmpty()) {
+                    lesson.subgroups
+                } else {
+                    val selfChanges = response.getChangesForLesson(dayIdx, lesson.num).filter { !it.isCancelledLesson }
+                    if (selfChanges.isEmpty()) return@map lesson
+                    selfChanges.map { c ->
+                        ru.nstu.lyceum.schedule.data.api.Subgroup(
+                            label = c.group ?: c.subgroup ?: c.label,
+                            subject = c.subject,
+                            teacher = c.teacher,
+                            room = c.room,
+                            className = c.className
+                        )
+                    }
+                }
+                val newSubgroups = targetSubgroups.map { sg ->
                     val sgTeacher = norm(sg.teacher)
                     val sgRoom = normRoom(sg.room)
                     val matchedClasses = mutableListOf<String>()
