@@ -536,12 +536,17 @@ private fun renderSubgroupRow(
         allSubgroups.size <= 1 -> changes.firstOrNull { !it.room.isNullOrBlank() }?.room
         else -> null
     }
-    val displayClass = when {
-        !sgChange?.className.isNullOrBlank() -> sgChange!!.className
-        !sg.className.isNullOrBlank() -> sg.className
-        allSubgroups.size <= 1 -> changes.firstOrNull { !it.className.isNullOrBlank() }?.className
-        else -> null
-    }
+    val displayClass = listOfNotNull(
+        sgChange?.className,
+        sg.className,
+        if (allSubgroups.size <= 1) changes.firstOrNull { !it.className.isNullOrBlank() }?.className else null
+    )
+        .flatMap { it.split(",") }
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .joinToString(", ")
+        .takeIf { it.isNotEmpty() }
 
     val subjectColor = when {
         isCancelled -> nika.cancel
@@ -562,13 +567,15 @@ private fun renderSubgroupRow(
 
         Spacer(modifier = Modifier.height(1.dp))
 
-        Row(
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
         ) {
             if (isTeacherMode) {
-                val className = displayClass?.takeIf { it.isNotBlank() }
-                if (className != null) {
+                val classNames = displayClass?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+                classNames.forEach { clsItem ->
                     Box(
                         modifier = Modifier
                             .border(
@@ -579,13 +586,13 @@ private fun renderSubgroupRow(
                             .clip(RoundedCornerShape(3.dp))
                             .then(
                                 if (onTeacherClassClick != null) {
-                                    Modifier.clickable { onTeacherClassClick(className) }
+                                    Modifier.clickable { onTeacherClassClick(clsItem) }
                                 } else Modifier
                             )
                             .padding(horizontal = 3.dp, vertical = 1.dp)
                     ) {
                         Text(
-                            text = className,
+                            text = clsItem,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
@@ -671,6 +678,39 @@ private fun renderSubgroupRow(
                             color = when {
                                 isCancelled -> nika.cancel
                                 isTeacherChanged -> nika.change
+                                else -> nika.teacher
+                            },
+                            textDecoration = if (isCancelled) TextDecoration.LineThrough else null
+                        )
+                    }
+                }
+
+                val combinedClasses = displayClass?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+                combinedClasses.forEach { clsItem ->
+                    Box(
+                        modifier = Modifier
+                            .border(
+                                width = 0.5.dp,
+                                color = colorScheme.outline.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(3.dp)
+                            )
+                            .clip(RoundedCornerShape(3.dp))
+                            .then(
+                                if (onTeacherClassClick != null) {
+                                    Modifier.clickable { onTeacherClassClick(clsItem) }
+                                } else Modifier
+                            )
+                            .padding(horizontal = 3.dp, vertical = 1.dp)
+                    ) {
+                        Text(
+                            text = clsItem,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            ),
+                            color = when {
+                                isCancelled -> nika.cancel
+                                isClassChanged -> nika.change
                                 else -> nika.teacher
                             },
                             textDecoration = if (isCancelled) TextDecoration.LineThrough else null

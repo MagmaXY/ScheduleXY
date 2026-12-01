@@ -414,19 +414,22 @@ class MainActivity : ComponentActivity() {
                     isFavorite = prefs.isFavorite(type, name)
                     scope.launch {
                         isLoading = true
-                        // Instantly show cached schedule if background sync already updated it on disk
-                        val cached = repo.getCachedSchedule(type, name, 0)
-                        if (cached != null) {
-                            currentSchedule = cached
+                        try {
+                            // Instantly show cached schedule if background sync already updated it on disk
+                            val cached = repo.getCachedSchedule(type, name, 0)
+                            if (cached != null) {
+                                currentSchedule = cached
+                            }
+                            val res = repo.getSchedule(type, name, 0)
+                            val fresh = res.getOrNull()
+                            if (fresh != null) {
+                                currentSchedule = fresh
+                            }
+                            // Notify widget of target/schedule update
+                            ScheduleWidgetProvider.notifyWidgetUpdate(this@MainActivity)
+                        } finally {
+                            isLoading = false
                         }
-                        val res = repo.getSchedule(type, name, 0)
-                        val fresh = res.getOrNull()
-                        if (fresh != null) {
-                            currentSchedule = fresh
-                        }
-                        isLoading = false
-                        // Notify widget of target/schedule update
-                        ScheduleWidgetProvider.notifyWidgetUpdate(this@MainActivity)
                     }
                 }
 
