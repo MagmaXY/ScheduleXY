@@ -67,7 +67,29 @@ class ScheduleRepository(
         val isTeacher = type == PreferencesRepository.TYPE_TEACHER
         val normTarget = norm(targetName)
 
+        // Pre-index changes by (className_lower, dateStr, lessonNum) in O(M) instead of O(N*M)
+        val wsDate = response.weekStart?.let {
+            try { java.time.LocalDate.parse(it) } catch (_: Exception) { null }
+        }
+        val dayDateStrs = (0..5).map { d ->
+            wsDate?.plusDays(d.toLong())?.let {
+                String.format(java.util.Locale.US, "%02d.%02d.%04d", it.dayOfMonth, it.monthValue, it.year)
+            } ?: ""
+        }
+        val indexedChanges = HashMap<String, MutableList<ru.nstu.lyceum.schedule.data.api.ScheduleChangeItem>>()
+        response.changes?.classChanges?.forEach { (key, item) ->
+            if (item.isCancelledLesson) return@forEach
+            val parts = key.split("|")
+            val kTarget = norm(parts.getOrNull(0))
+            val kDate = parts.getOrNull(1)?.trim() ?: item.dateStr ?: ""
+            val kNum = parts.getOrNull(2)?.trim()?.toIntOrNull() ?: item.lessonNum ?: return@forEach
+            if (kTarget.isNotEmpty() && kDate.isNotEmpty()) {
+                indexedChanges.getOrPut("$kTarget|$kDate|$kNum") { mutableListOf() }.add(item)
+            }
+        }
+
         val newDays = response.days.mapIndexed { dayIdx, day ->
+            val dateStr = dayDateStrs.getOrElse(dayIdx) { "" }
             val newLessons = day.lessons.map { lesson ->
                 if (lesson.subgroups.isEmpty()) return@map lesson
                 val newSubgroups = lesson.subgroups.map { sg ->
@@ -77,15 +99,12 @@ class ScheduleRepository(
 
                     for (clsSched in allClassScheds) {
                         val clsName = clsSched.className?.trim() ?: continue
-                        if (!isTeacher && norm(clsName) == normTarget) continue
-                        val clsDay = clsSched.days.getOrNull(dayIdx) ?: continue
-                        val clsLesson = clsDay.lessons.firstOrNull { it.num == lesson.num }
-                        val clsWithFreshChanges = if (response.changes != null) {
-                            clsSched.copy(changes = response.changes, weekStart = response.weekStart ?: clsSched.weekStart)
-                        } else {
-                            clsSched
-                        }
-                        val clsChanges = clsWithFreshChanges.getChangesForLesson(dayIdx, lesson.num).filter { !it.isCancelledLesson }
+                        val normCls = norm(clsName)
+                        if (!isTeacher && normCls == normTarget) continue
+                        val clsChanges = if (dateStr.isNotEmpty()) {
+                            indexedChanges["$normCls|$dateStr|${lesson.num}"].orEmpty()
+                        } else emptyList()
+
                         val hasMatch = if (clsChanges.isNotEmpty()) {
                             clsChanges.any { ch ->
                                 val cTeacher = norm(ch.teacher)
@@ -97,6 +116,8 @@ class ScheduleRepository(
                                 }
                             }
                         } else {
+                            val clsDay = clsSched.days.getOrNull(dayIdx)
+                            val clsLesson = clsDay?.lessons?.firstOrNull { it.num == lesson.num }
                             clsLesson?.subgroups?.any { csg ->
                                 val cTeacher = norm(csg.teacher)
                                 val cRoom = normRoom(csg.room)
