@@ -188,15 +188,12 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
   };
 
   const handleTeacherClassClick = (name: string) => {
-    if (isTeacher) {
-      setTargetType('class');
-      setTargetName(name);
-      loadSchedule('class', name, 0);
-    } else {
-      setTargetType('teacher');
-      setTargetName(name);
-      loadSchedule('teacher', name, 0);
-    }
+    const trimmed = name.trim();
+    const isClassTarget = /^\d+[-–]\d+/.test(trimmed);
+    const nextType = isClassTarget ? 'class' : 'teacher';
+    setTargetType(nextType);
+    setTargetName(trimmed);
+    loadSchedule(nextType, trimmed, 0);
   };
 
   // Clicking date opens Calendar focused on this date

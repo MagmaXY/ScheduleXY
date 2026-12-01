@@ -550,10 +550,10 @@ class MainActivity : ComponentActivity() {
 
                 fun resolveOppositeTarget(clickedName: String): Pair<String, String> {
                     val trimmed = clickedName.trim()
-                    return if (targetType == PreferencesRepository.TYPE_TEACHER) {
-                        val cleanClass = classesList.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }?.name
-                            ?: trimmed
-                        PreferencesRepository.TYPE_CLASS to cleanClass
+                    val matchedClass = classesList.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }?.name
+                    val isClassTarget = matchedClass != null || trimmed.matches(Regex("^\\d+[-–]\\d+.*"))
+                    return if (isClassTarget) {
+                        PreferencesRepository.TYPE_CLASS to (matchedClass ?: trimmed)
                     } else {
                         val cleanTeacher = teachersList.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }?.name
                             ?: teachersList.firstOrNull { it.name.contains(trimmed, ignoreCase = true) || trimmed.contains(it.name, ignoreCase = true) }?.name

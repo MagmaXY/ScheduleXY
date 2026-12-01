@@ -35,13 +35,31 @@ class ScheduleRepository(
         )
     }
 
+    @Volatile
+    private var cachedAllClassSchedulesMem: List<ScheduleResponse> = emptyList()
+    @Volatile
+    private var cachedAllClassSchedulesTime: Long = 0L
+
+    private fun getCachedAllClassSchedulesFast(): List<ScheduleResponse> {
+        val now = System.currentTimeMillis()
+        if (cachedAllClassSchedulesMem.isNotEmpty() && now - cachedAllClassSchedulesTime < 30_000L) {
+            return cachedAllClassSchedulesMem
+        }
+        val loaded = cache.getAllCachedClassSchedules(0)
+        if (loaded.isNotEmpty()) {
+            cachedAllClassSchedulesMem = loaded
+            cachedAllClassSchedulesTime = now
+        }
+        return loaded
+    }
+
     private fun enrichWithCombinedClasses(
         type: String,
         targetName: String,
         response: ScheduleResponse
-    ): ScheduleResponse {
-        val allClassScheds = cache.getAllCachedClassSchedules(0)
-        if (allClassScheds.isEmpty()) return response
+    ): ScheduleResponse = try {
+        val allClassScheds = getCachedAllClassSchedulesFast()
+        if (allClassScheds.isEmpty()) response else {
 
         fun norm(v: String?): String = (v ?: "").trim().replace("\\s+".toRegex(), " ").replace('ё', 'е').replace('Ё', 'Е').lowercase()
         fun normRoom(v: String?): String = (v ?: "").trim().removePrefix("(").removeSuffix(")").lowercase()
@@ -68,25 +86,28 @@ class ScheduleRepository(
                             clsSched
                         }
                         val clsChanges = clsWithFreshChanges.getChangesForLesson(dayIdx, lesson.num).filter { !it.isCancelledLesson }
-                        val hasSubgroupMatch = clsLesson?.subgroups?.any { csg ->
-                            val cTeacher = norm(csg.teacher)
-                            val cRoom = normRoom(csg.room)
-                            if (isTeacher) {
-                                cTeacher == normTarget && (sgRoom.isEmpty() || cRoom.isEmpty() || cRoom == sgRoom)
-                            } else {
-                                sgTeacher.isNotEmpty() && cTeacher == sgTeacher && sgRoom.isNotEmpty() && cRoom == sgRoom
+                        val hasMatch = if (clsChanges.isNotEmpty()) {
+                            clsChanges.any { ch ->
+                                val cTeacher = norm(ch.teacher)
+                                val cRoom = normRoom(ch.room)
+                                if (isTeacher) {
+                                    cTeacher == normTarget && (sgRoom.isEmpty() || cRoom.isEmpty() || cRoom == sgRoom)
+                                } else {
+                                    sgTeacher.isNotEmpty() && cTeacher == sgTeacher && sgRoom.isNotEmpty() && cRoom == sgRoom
+                                }
                             }
-                        } == true
-                        val hasChangeMatch = clsChanges.any { ch ->
-                            val cTeacher = norm(ch.teacher)
-                            val cRoom = normRoom(ch.room)
-                            if (isTeacher) {
-                                cTeacher == normTarget && (sgRoom.isEmpty() || cRoom.isEmpty() || cRoom == sgRoom)
-                            } else {
-                                sgTeacher.isNotEmpty() && cTeacher == sgTeacher && sgRoom.isNotEmpty() && cRoom == sgRoom
-                            }
+                        } else {
+                            clsLesson?.subgroups?.any { csg ->
+                                val cTeacher = norm(csg.teacher)
+                                val cRoom = normRoom(csg.room)
+                                if (isTeacher) {
+                                    cTeacher == normTarget && (sgRoom.isEmpty() || cRoom.isEmpty() || cRoom == sgRoom)
+                                } else {
+                                    sgTeacher.isNotEmpty() && cTeacher == sgTeacher && sgRoom.isNotEmpty() && cRoom == sgRoom
+                                }
+                            } == true
                         }
-                        if ((hasSubgroupMatch || hasChangeMatch) && !matchedClasses.contains(clsName)) {
+                        if (hasMatch && !matchedClasses.contains(clsName)) {
                             matchedClasses.add(clsName)
                         }
                     }
@@ -103,7 +124,10 @@ class ScheduleRepository(
             }
             day.copy(lessons = newLessons)
         }
-        return response.copy(days = newDays)
+        response.copy(days = newDays)
+        }
+    } catch (_: Exception) {
+        response
     }
 
     private fun normalizeScheduleWeekStart(response: ScheduleResponse, week: Int): ScheduleResponse {
