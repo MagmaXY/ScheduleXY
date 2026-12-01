@@ -326,6 +326,7 @@ class MainActivity : ComponentActivity() {
                 }
                 var freeDayIndex by remember { mutableIntStateOf(initialFreeDay) }
                 var freeLessonNum by remember { mutableIntStateOf(initialActiveLsn) }
+                var skipNextFreeRoomsReset by remember { mutableStateOf(false) }
                 var freeOccupancy by remember { mutableStateOf<FreeAvailabilityEngine.SlotOccupancy?>(null) }
 
                 val favClassSched = remember(prefs.favoriteClass, currentSchedule) {
@@ -574,6 +575,7 @@ class MainActivity : ComponentActivity() {
 
                 val onRoomClick: (String, Int) -> Unit = { _, lessonNum ->
                     val day = if (selectedDayIndex in 0..5) selectedDayIndex else defaultDayIndex
+                    skipNextFreeRoomsReset = true
                     freeDayIndex = day
                     freeLessonNum = lessonNum
                     loadFree(day, lessonNum)
@@ -582,6 +584,7 @@ class MainActivity : ComponentActivity() {
 
                 val onTableRoomClick: (Int, String, Int) -> Unit = { dayIdx, _, lessonNum ->
                     val day = dayIdx.coerceIn(0, 5)
+                    skipNextFreeRoomsReset = true
                     freeDayIndex = day
                     freeLessonNum = lessonNum
                     loadFree(day, lessonNum)
@@ -684,19 +687,23 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     if (currentTab == 3) {
-                        val isVac = VacationChecker.isVacation(this@MainActivity)
-                        val lsnBell = BellSchedule.getCurrentBellState(Calendar.getInstance(), isVac)
-                        val activeLsn = when (lsnBell) {
-                            is BellState.InLesson -> lsnBell.num
-                            is BellState.Break -> lsnBell.nextNum
-                            else -> 1
-                        }.coerceIn(1, 12)
-                        val todayHasLessons = lsnBell !is BellState.Weekend &&
-                                              lsnBell !is BellState.Vacation &&
-                                              realtimeState.dayIndex in 0..5
-                        freeDayIndex = if (todayHasLessons) realtimeState.dayIndex else defaultDayIndex
-                        freeLessonNum = activeLsn
-                        loadFree(freeDayIndex, freeLessonNum)
+                        if (skipNextFreeRoomsReset) {
+                            skipNextFreeRoomsReset = false
+                        } else {
+                            val isVac = VacationChecker.isVacation(this@MainActivity)
+                            val lsnBell = BellSchedule.getCurrentBellState(Calendar.getInstance(), isVac)
+                            val activeLsn = when (lsnBell) {
+                                is BellState.InLesson -> lsnBell.num
+                                is BellState.Break -> lsnBell.nextNum
+                                else -> 1
+                            }.coerceIn(1, 12)
+                            val todayHasLessons = lsnBell !is BellState.Weekend &&
+                                                  lsnBell !is BellState.Vacation &&
+                                                  realtimeState.dayIndex in 0..5
+                            freeDayIndex = if (todayHasLessons) realtimeState.dayIndex else defaultDayIndex
+                            freeLessonNum = activeLsn
+                            loadFree(freeDayIndex, freeLessonNum)
+                        }
                     }
                     if (currentTab == 4) {
                         if (rawArchiveWeeksList.isEmpty()) {

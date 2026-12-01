@@ -115,6 +115,59 @@ export const scheduleRepository = {
       }
 
       res = normalizeScheduleWeekStart(res, week);
+      if (week === 0) {
+        const allClassScheds = await cacheManager.getAllCachedClassSchedules(0);
+        if (allClassScheds.length > 0) {
+          const norm = (v?: string | null) =>
+            (v || '').trim().replace(/\s+/g, ' ').replace(/ё/gi, 'е').toLowerCase();
+          const normRoom = (v?: string | null) =>
+            (v || '').trim().replace(/^\(|\)$/g, '').toLowerCase();
+          const isTeacher = type === 'teacher';
+          const normTarget = norm(name);
+          res = {
+            ...res,
+            days: res.days.map((day, dayIdx) => ({
+              ...day,
+              lessons: day.lessons.map((lesson) => ({
+                ...lesson,
+                subgroups: lesson.subgroups.map((sg) => {
+                  const sgTeacher = norm(sg.teacher);
+                  const sgRoom = normRoom(sg.room);
+                  const matched: string[] = [];
+                  for (const clsSched of allClassScheds) {
+                    const clsName = clsSched.className?.trim();
+                    if (!clsName) continue;
+                    if (!isTeacher && norm(clsName) === normTarget) continue;
+                    const clsDay = clsSched.days[dayIdx];
+                    const clsLesson = clsDay?.lessons.find((l) => l.num === lesson.num);
+                    if (!clsLesson) continue;
+                    const hasMatch = clsLesson.subgroups.some((csg) => {
+                      const cTeacher = norm(csg.teacher);
+                      const cRoom = normRoom(csg.room);
+                      if (isTeacher) {
+                        return cTeacher === normTarget && (!sgRoom || !cRoom || cRoom === sgRoom);
+                      }
+                      return Boolean(sgTeacher && cTeacher === sgTeacher && sgRoom && cRoom === sgRoom);
+                    });
+                    if (hasMatch && !matched.includes(clsName)) {
+                      matched.push(clsName);
+                    }
+                  }
+                  if (matched.length === 0) return sg;
+                  const existing = (sg.className || '')
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  return {
+                    ...sg,
+                    className: Array.from(new Set([...existing, ...matched])).join(', '),
+                  };
+                }),
+              })),
+            })),
+          };
+        }
+      }
 
       await cacheManager.saveSchedule(type, name, week, res);
 

@@ -250,7 +250,7 @@ fun WeekScheduleTable(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
+                    .height(IntrinsicSize.Max)
             ) {
                 // Top-left corner cell: intentionally empty (no "УРОК/ПАРА" label)
                 Box(
@@ -332,7 +332,7 @@ fun WeekScheduleTable(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(IntrinsicSize.Min)
+                        .height(IntrinsicSize.Max)
                 ) {
                     // Shared Left Row Header
                     Box(

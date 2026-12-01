@@ -35,6 +35,62 @@ class ScheduleRepository(
         )
     }
 
+    private fun enrichWithCombinedClasses(
+        type: String,
+        targetName: String,
+        response: ScheduleResponse
+    ): ScheduleResponse {
+        val allClassScheds = cache.getAllCachedClassSchedules(0)
+        if (allClassScheds.isEmpty()) return response
+
+        fun norm(v: String?): String = (v ?: "").trim().replace("\\s+".toRegex(), " ").replace('ё', 'е').replace('Ё', 'Е').lowercase()
+        fun normRoom(v: String?): String = (v ?: "").trim().removePrefix("(").removeSuffix(")").lowercase()
+
+        val isTeacher = type == PreferencesRepository.TYPE_TEACHER
+        val normTarget = norm(targetName)
+
+        val newDays = response.days.mapIndexed { dayIdx, day ->
+            val newLessons = day.lessons.map { lesson ->
+                if (lesson.subgroups.isEmpty()) return@map lesson
+                val newSubgroups = lesson.subgroups.map { sg ->
+                    val sgTeacher = norm(sg.teacher)
+                    val sgRoom = normRoom(sg.room)
+                    val matchedClasses = mutableListOf<String>()
+
+                    for (clsSched in allClassScheds) {
+                        val clsName = clsSched.className?.trim() ?: continue
+                        if (!isTeacher && norm(clsName) == normTarget) continue
+                        val clsDay = clsSched.days.getOrNull(dayIdx) ?: continue
+                        val clsLesson = clsDay.lessons.firstOrNull { it.num == lesson.num } ?: continue
+                        val hasMatch = clsLesson.subgroups.any { csg ->
+                            val cTeacher = norm(csg.teacher)
+                            val cRoom = normRoom(csg.room)
+                            if (isTeacher) {
+                                cTeacher == normTarget && (sgRoom.isEmpty() || cRoom.isEmpty() || cRoom == sgRoom)
+                            } else {
+                                sgTeacher.isNotEmpty() && cTeacher == sgTeacher && sgRoom.isNotEmpty() && cRoom == sgRoom
+                            }
+                        }
+                        if (hasMatch && !matchedClasses.contains(clsName)) {
+                            matchedClasses.add(clsName)
+                        }
+                    }
+
+                    if (matchedClasses.isNotEmpty()) {
+                        val existing = (sg.className ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                        val merged = (existing + matchedClasses).distinct().joinToString(", ")
+                        sg.copy(className = merged)
+                    } else {
+                        sg
+                    }
+                }
+                lesson.copy(subgroups = newSubgroups)
+            }
+            day.copy(lessons = newLessons)
+        }
+        return response.copy(days = newDays)
+    }
+
     private fun normalizeScheduleWeekStart(response: ScheduleResponse, week: Int): ScheduleResponse {
         if (week != 0) return response
         val curMonday = getCurrentMondayIso()
@@ -122,6 +178,10 @@ class ScheduleRepository(
 
             if (type == PreferencesRepository.TYPE_TEACHER) {
                 response = enrichTeacherScheduleWithGroupLabels(name, week, response)
+            }
+
+            if (week == 0) {
+                response = enrichWithCombinedClasses(type, name, response)
             }
 
             response = normalizeScheduleWeekStart(response, week)
@@ -252,6 +312,10 @@ class ScheduleRepository(
             }
             if (type == PreferencesRepository.TYPE_TEACHER) {
                 response = enrichTeacherScheduleWithGroupLabels(name, week, response)
+            }
+
+            if (week == 0) {
+                response = enrichWithCombinedClasses(type, name, response)
             }
             response = normalizeScheduleWeekStart(response, week)
             cache.saveSchedule(type, name, week, response)
