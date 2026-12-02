@@ -365,7 +365,7 @@ object OngoingStatusNotificationManager {
 class StatusBarDisableReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val prefs = PreferencesRepository(context)
-        prefs.statusBarPairsMode = false
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(1001)
+        prefs.ongoingStatusNotificationEnabled = false
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(20261)
     }
 }

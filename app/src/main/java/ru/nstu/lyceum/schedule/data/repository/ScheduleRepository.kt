@@ -267,8 +267,12 @@ class ScheduleRepository(
 
             cache.saveSchedule(type, name, week, response)
             if (week == 0) {
-                // Silently update changes in cache for all other cached schedules in background
-                cache.updateCachedScheduleChanges(response.exportDate, response.changes)
+                // Silently update changes in cache for all other cached schedules in background (non-blocking)
+                java.util.concurrent.Executors.newSingleThreadExecutor().execute {
+                    try {
+                        cache.updateCachedScheduleChanges(response.exportDate, response.changes)
+                    } catch (_: Exception) {}
+                }
 
                 // Check notifications for both favorite class and favorite teacher
                 try {
