@@ -259,7 +259,7 @@ class ScheduleRepository(
                 response = enrichTeacherScheduleWithGroupLabels(name, week, response)
             }
 
-            if (week == 0) {
+            if (week == 0 && type == PreferencesRepository.TYPE_TEACHER) {
                 response = enrichWithCombinedClasses(type, name, response)
             }
 
@@ -393,7 +393,7 @@ class ScheduleRepository(
                 response = enrichTeacherScheduleWithGroupLabels(name, week, response)
             }
 
-            if (week == 0) {
+            if (week == 0 && type == PreferencesRepository.TYPE_TEACHER) {
                 response = enrichWithCombinedClasses(type, name, response)
             }
             response = normalizeScheduleWeekStart(response, week)

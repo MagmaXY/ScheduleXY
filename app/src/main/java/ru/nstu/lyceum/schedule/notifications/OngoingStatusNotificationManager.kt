@@ -330,6 +330,14 @@ object OngoingStatusNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val disableIntent = Intent(context, StatusBarDisableReceiver::class.java)
+        val disablePendingIntent = PendingIntent.getBroadcast(
+            context,
+            1002,
+            disableIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val iconRes = if (prefs.useMagmaLogo) R.drawable.ic_notification_magma else R.drawable.ic_notification
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(iconRes)
@@ -341,6 +349,7 @@ object OngoingStatusNotificationManager {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(pendingIntent)
+            .addAction(0, "Отключить", disablePendingIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
 
         if (progressPercent != null && progressPercent in 0..100) {
@@ -350,5 +359,13 @@ object OngoingStatusNotificationManager {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         createNotificationChannel(context)
         notificationManager?.notify(NOTIFICATION_ID, builder.build())
+    }
+}
+
+class StatusBarDisableReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val prefs = PreferencesRepository(context)
+        prefs.statusBarPairsMode = false
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(1001)
     }
 }
