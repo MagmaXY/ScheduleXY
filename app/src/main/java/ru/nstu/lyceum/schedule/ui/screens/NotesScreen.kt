@@ -1,5 +1,8 @@
 package ru.nstu.lyceum.schedule.ui.screens
 
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -134,6 +137,7 @@ fun NotesScreen(
     var noteToEdit by remember { mutableStateOf<ScheduleNote?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var createDialogType by remember(isTeacherMode) { mutableStateOf(if (isTeacherMode) NoteType.NOTE else NoteType.HOMEWORK) }
+    var searchQuery by remember { mutableStateOf("") }
 
     val todayIso = remember { NotesTimeHelper.getTodayIso() }
 
@@ -148,8 +152,8 @@ fun NotesScreen(
         }.sortedBy { it.date }
     }
 
-    val displayedNotes = remember(currentTargetNotes, selectedFilter, todayIso) {
-        when (selectedFilter) {
+    val displayedNotes = remember(currentTargetNotes, selectedFilter, todayIso, searchQuery) {
+        val base = when (selectedFilter) {
             "HW" -> currentTargetNotes.filter { it.type == NoteType.HOMEWORK && (it.date >= todayIso || it.transferPending) }
                 .sortedWith(compareBy({ if (it.transferPending) "9999-99-99" else it.date }, { it.lessonNum ?: 99 }))
             "NOTES" -> currentTargetNotes.filter { it.type == NoteType.NOTE && it.date >= todayIso }
@@ -157,6 +161,20 @@ fun NotesScreen(
             "DEBTS" -> debts
             else -> currentTargetNotes.filter { it.date >= todayIso || it.transferPending }
                 .sortedWith(compareBy({ if (it.transferPending) "9999-99-99" else it.date }, { it.type.ordinal }, { it.lessonNum ?: 99 }))
+        }
+        val q = searchQuery.trim().lowercase().replace('ё', 'е')
+        if (q.isEmpty()) {
+            base
+        } else {
+            base.filter { note ->
+                val hay = buildString {
+                    append(note.text).append(' ')
+                    append(note.subject ?: "").append(' ')
+                    append(note.date).append(' ')
+                    note.attachments?.forEach { append(it.name).append(' ') }
+                }.lowercase().replace('ё', 'е')
+                hay.contains(q)
+            }
         }
     }
 
@@ -559,6 +577,44 @@ fun NotesScreen(
                         }
                     }
                 }
+
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            "Поиск по ДЗ, заметкам, предметам и файлам...",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = colorScheme.onSurfaceVariant
+                        )
+                    },
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(28.dp)) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Очистить",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    } else null,
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                )
             }
 
             HorizontalDivider(thickness = 0.5.dp, color = colorScheme.outlineVariant)

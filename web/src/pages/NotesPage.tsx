@@ -5,7 +5,7 @@ import { useScheduleStore } from '../store/scheduleStore';
 import { TargetSelector } from '../components/schedule/TargetSelector';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
-import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download } from 'lucide-react';
+import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X } from 'lucide-react';
 import { ScheduleNote } from '../types/notes';
 import { downloadAttachment, formatFileSize } from '../services/noteFilesService';
 import { yandexSyncService } from '../services/yandexSync';
@@ -40,6 +40,7 @@ export const NotesPage: React.FC = () => {
 
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [editingNote, setEditingNote] = useState<ScheduleNote | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const todayIso = toLocalDateIso();
@@ -77,6 +78,19 @@ export const NotesPage: React.FC = () => {
     }
     if (filterType === 'debts') {
       return n.type === 'homework' && !n.isCompleted && (n.date < todayIso || n.transferPending);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase().replace(/ё/g, 'е');
+      const hay = [
+        n.text,
+        n.subject || '',
+        n.date || '',
+        ...(n.attachments || []).map((a) => a.name),
+      ]
+        .join(' ')
+        .toLowerCase()
+        .replace(/ё/g, 'е');
+      if (!hay.includes(q)) return false;
     }
     return true;
   });
@@ -229,6 +243,27 @@ export const NotesPage: React.FC = () => {
               Очистить сделанные
             </button>
           )}
+        </div>
+        <div className="px-3 pb-2.5">
+          <div className="relative flex items-center">
+            <Search className="w-4 h-4 text-[var(--md-text-muted)] absolute left-3 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Поиск по ДЗ, заметкам, предметам и файлам..."
+              className="w-full h-9 pl-9 pr-8 rounded-xl bg-[var(--md-surface-variant)]/50 border border-[var(--md-border-light)] text-xs text-[var(--md-text-primary)] placeholder:text-[var(--md-text-muted)] outline-none focus:border-[var(--nika-subject)]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 p-0.5 rounded-full text-[var(--md-text-muted)] hover:text-[var(--md-text-primary)]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
