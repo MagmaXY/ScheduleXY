@@ -687,8 +687,8 @@ fun NotesScreen(
                     },
                     label = "notes_slide_content"
                 ) { currentFilter ->
-                    val filterNotes = remember(currentTargetNotes, currentFilter, todayIso) {
-                        when (currentFilter) {
+                    val filterNotes = remember(currentTargetNotes, currentFilter, todayIso, searchQuery) {
+                        val base = when (currentFilter) {
                             "HW" -> currentTargetNotes.filter { it.type == NoteType.HOMEWORK && it.date >= todayIso }
                                 .sortedWith(compareBy({ it.date }, { it.lessonNum ?: 99 }))
                             "NOTES" -> currentTargetNotes.filter { it.type == NoteType.NOTE && it.date >= todayIso }
@@ -696,6 +696,20 @@ fun NotesScreen(
                             "DEBTS" -> debts
                             else -> currentTargetNotes.filter { it.date >= todayIso }
                                 .sortedWith(compareBy({ it.date }, { it.type.ordinal }, { it.lessonNum ?: 99 }))
+                        }
+                        val q = searchQuery.trim().lowercase().replace('ё', 'е')
+                        if (q.isEmpty()) {
+                            base
+                        } else {
+                            base.filter { note ->
+                                val hay = buildString {
+                                    append(note.text).append(' ')
+                                    append(note.subject ?: "").append(' ')
+                                    append(note.date).append(' ')
+                                    note.attachments?.forEach { append(it.name).append(' ') }
+                                }.lowercase().replace('ё', 'е')
+                                hay.contains(q)
+                            }
                         }
                     }
 
