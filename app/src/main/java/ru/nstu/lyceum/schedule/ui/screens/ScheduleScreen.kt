@@ -1,6 +1,7 @@
 package ru.nstu.lyceum.schedule.ui.screens
 
 import android.content.res.Configuration
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -140,6 +141,7 @@ fun getScheduleDayDateIso(weekStartStr: String?, dayIndex: Int): String {
     return String.format(Locale.US, "%04d-%02d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ScheduleScreen(
     currentSchedule: ScheduleResponse?,
@@ -673,7 +675,7 @@ fun ScheduleScreen(
 
                 HorizontalPager(
                     state = pagerState,
-                    beyondViewportPageCount = 1,
+                    beyondBoundsPageCount = 1,
                     key = { page -> "${cycleOrder[page % cycleOrder.size]}_$page" },
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
