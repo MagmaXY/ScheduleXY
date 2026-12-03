@@ -22,7 +22,10 @@ CREATE TABLE IF NOT EXISTS public.shared_notes (
 CREATE INDEX IF NOT EXISTS idx_shared_notes_class_expires
   ON public.shared_notes (class_name, expires_at DESC);
 
--- 2. Enable Row Level Security (RLS)
+-- 2. Grant table privileges & enable Row Level Security (RLS)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.shared_notes TO anon, authenticated;
+
 ALTER TABLE public.shared_notes ENABLE ROW LEVEL SECURITY;
 
 -- Allow anyone with the anon key to read non-expired notes
