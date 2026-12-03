@@ -940,7 +940,9 @@ class MainActivity : ComponentActivity() {
                                     overlaySwipeAnimation = overlaySwipeAnimation,
                                     onDownloadRemoteFile = { remotePath ->
                                         app.yandexDiskSyncService.downloadAttachmentBytes(remotePath)
-                                    }
+                                    },
+                                    isYandexSynced = app.yandexDiskSyncService.isAuthorized(),
+                                    classShareRepository = app.classShareRepository
                                 )
 
                                 3 -> FreeRoomsScreen(

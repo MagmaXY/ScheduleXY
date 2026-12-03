@@ -45,6 +45,8 @@ class LyceumApp : Application() {
         private set
     lateinit var yandexDiskSyncService: ru.nstu.lyceum.schedule.data.sync.YandexDiskSyncService
         private set
+    lateinit var classShareRepository: ru.nstu.lyceum.schedule.data.sync.ClassShareRepository
+        private set
     lateinit var appUpdateManager: ru.nstu.lyceum.schedule.data.update.AppUpdateManager
         private set
 
@@ -59,6 +61,7 @@ class LyceumApp : Application() {
         realtimeSyncManager = RealtimeSyncManager(applicationScope, this)
         notesRepository = ru.nstu.lyceum.schedule.data.local.NotesRepository(this, applicationScope)
         yandexDiskSyncService = ru.nstu.lyceum.schedule.data.sync.YandexDiskSyncService(this, preferencesRepository, notesRepository)
+        classShareRepository = ru.nstu.lyceum.schedule.data.sync.ClassShareRepository(this, notesRepository, yandexDiskSyncService)
         appUpdateManager = ru.nstu.lyceum.schedule.data.update.AppUpdateManager(this, preferencesRepository)
 
         // Trigger auto-sync when notes change if authorized

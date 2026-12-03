@@ -352,4 +352,125 @@ class YandexDiskSyncService(
             null
         }
     }
+
+    fun getUserDisplayName(): String? {
+        return preferencesRepository.yandexUserLogin
+    }
+
+    private fun publishResourceAndGetUrl(token: String, remotePath: String): String? {
+        return try {
+            val pubReq = Request.Builder()
+                .url("https://cloud-api.yandex.net/v1/disk/resources/publish?path=${Uri.encode(remotePath)}")
+                .header("Authorization", "OAuth $token")
+                .put("".toRequestBody(null))
+                .build()
+            httpClient.newCall(pubReq).execute().use { res ->
+                if (!res.isSuccessful && res.code != 200 && res.code != 202) {
+                    return null
+                }
+            }
+
+            val metaReq = Request.Builder()
+                .url("https://cloud-api.yandex.net/v1/disk/resources?path=${Uri.encode(remotePath)}&fields=public_url,public_key")
+                .header("Authorization", "OAuth $token")
+                .get()
+                .build()
+            httpClient.newCall(metaReq).execute().use { res ->
+                if (!res.isSuccessful) return null
+                val body = res.body?.string() ?: return null
+                val mapType = object : TypeToken<Map<String, Any>>() {}.type
+                val map = gson.fromJson<Map<String, Any>>(body, mapType)
+                map["public_url"] as? String
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Ensures all attachments of [note] are uploaded to Yandex Disk and published publicly.
+     * Returns the updated [ScheduleNote] and a map of attachmentId -> publicUrl.
+     */
+    suspend fun prepareNoteForClassShare(
+        note: ScheduleNote
+    ): Result<Pair<ScheduleNote, Map<String, String>>> = withContext(Dispatchers.IO) {
+        val token = preferencesRepository.yandexOAuthToken
+        if (token.isNullOrBlank()) {
+            return@withContext Result.failure(IllegalStateException("Войдите в Яндекс Диск, чтобы поделиться"))
+        }
+
+        try {
+            if (preferencesRepository.yandexUserLogin.isNullOrBlank()) {
+                fetchUserInfo()
+            }
+
+            val atts = note.attachments.orEmpty()
+            val publicUrls = mutableMapOf<String, String>()
+            var noteChanged = false
+
+            val updatedAtts = atts.map { att ->
+                var remotePath = att.remotePath
+                if (remotePath.isNullOrBlank()) {
+                    remotePath = uploadAttachmentIfLocal(token, att)
+                    if (remotePath != null) {
+                        noteChanged = true
+                    }
+                }
+                if (!remotePath.isNullOrBlank()) {
+                    val pubUrl = publishResourceAndGetUrl(token, remotePath)
+                    if (!pubUrl.isNullOrBlank()) {
+                        publicUrls[att.id] = pubUrl
+                    } else {
+                        return@withContext Result.failure(
+                            IllegalStateException("Не удалось сделать файл «${att.name}» публичным на Яндекс Диске")
+                        )
+                    }
+                    att.copy(remotePath = remotePath)
+                } else {
+                    return@withContext Result.failure(
+                        IllegalStateException("Не удалось загрузить файл «${att.name}» на Яндекс Диск")
+                    )
+                }
+            }
+
+            val finalNote = if (noteChanged) {
+                note.copy(attachments = updatedAtts).also {
+                    notesRepository.updateNote(it)
+                }
+            } else {
+                note.copy(attachments = updatedAtts)
+            }
+
+            Result.success(finalNote to publicUrls)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Downloads a public Yandex Disk file via REST API without requiring OAuth token.
+     */
+    suspend fun downloadPublicAttachmentBytes(publicUrl: String): ByteArray? = withContext(Dispatchers.IO) {
+        try {
+            val metaReq = Request.Builder()
+                .url("https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=${Uri.encode(publicUrl)}")
+                .get()
+                .build()
+
+            val href = httpClient.newCall(metaReq).execute().use { res ->
+                if (!res.isSuccessful) return@withContext null
+                val body = res.body?.string() ?: return@withContext null
+                val mapType = object : TypeToken<Map<String, Any>>() {}.type
+                val map = gson.fromJson<Map<String, Any>>(body, mapType)
+                map["href"] as? String
+            } ?: return@withContext null
+
+            val dlReq = Request.Builder().url(href).get().build()
+            httpClient.newCall(dlReq).execute().use { dlRes ->
+                if (dlRes.isSuccessful) dlRes.body?.bytes() else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 }

@@ -122,6 +122,17 @@ object NoteFilesManager {
         )
     }
 
+    suspend fun saveImportedAttachmentBytes(
+        context: Context,
+        attachmentId: String,
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray
+    ): String? = withContext(Dispatchers.IO) {
+        getInternalFile(context, attachmentId).writeBytes(bytes)
+        saveBytesToPublicFolder(context, bytes, fileName, mimeType)?.toString()
+    }
+
     suspend fun saveAttachmentToPublicFolder(
         context: Context,
         attachment: NoteAttachment,

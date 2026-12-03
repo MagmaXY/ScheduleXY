@@ -1,16 +1,12 @@
 package ru.nstu.lyceum.schedule.ui.screens
 
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -610,74 +606,79 @@ fun ScheduleScreen(
         HorizontalDivider(thickness = 0.5.dp, color = colorScheme.outlineVariant)
         }
 
-        // Lessons List Content with horizontal swipe support
-        var totalDragX by remember { mutableFloatStateOf(0f) }
+        // Lessons List Content with real-time HorizontalPager (pre-composes adjacent days for zero-lag swiping)
+        val cycleOrder = remember(isLandscape) { DayCycleHelper.cycleOrder(isLandscape) }
+        val totalPages = cycleOrder.size * 1000
+        val initialPagerPage = remember(cycleOrder) {
+            val base = (totalPages / 2) - ((totalPages / 2) % cycleOrder.size)
+            val idx = cycleOrder.indexOf(selectedDayIndex).coerceAtLeast(0)
+            base + idx
+        }
+        val pagerState = rememberPagerState(
+            initialPage = initialPagerPage,
+            pageCount = { totalPages }
+        )
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(selectedDayIndex, isLandscape) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { totalDragX = 0f },
-                        onDragEnd = {
-                            if (totalDragX < -60f) {
-                                onDaySelected(DayCycleHelper.nextDay(selectedDayIndex, isLandscape))
-                            } else if (totalDragX > 60f) {
-                                onDaySelected(DayCycleHelper.prevDay(selectedDayIndex, isLandscape))
-                            }
-                        },
-                        onHorizontalDrag = { _, dragAmount ->
-                            totalDragX += dragAmount
-                        }
-                    )
+        LaunchedEffect(pagerState, cycleOrder) {
+            snapshotFlow { pagerState.currentPage }
+                .distinctUntilChanged()
+                .collect { page ->
+                    val dayFromPage = cycleOrder[page % cycleOrder.size]
+                    if (dayFromPage != selectedDayIndex) {
+                        onDaySelected(dayFromPage)
+                    }
                 }
-        ) {
+        }
+
+        LaunchedEffect(selectedDayIndex, cycleOrder) {
+            val currentDayFromPage = cycleOrder[pagerState.currentPage % cycleOrder.size]
+            if (currentDayFromPage != selectedDayIndex) {
+                val targetPos = cycleOrder.indexOf(selectedDayIndex)
+                if (targetPos >= 0) {
+                    val curPos = pagerState.currentPage % cycleOrder.size
+                    val n = cycleOrder.size
+                    val forwardDelta = (targetPos - curPos + n) % n
+                    val backwardDelta = (curPos - targetPos + n) % n
+                    val targetPage = if (forwardDelta <= backwardDelta) {
+                        pagerState.currentPage + forwardDelta
+                    } else {
+                        pagerState.currentPage - backwardDelta
+                    }.coerceIn(0, totalPages - 1)
+                    if (overlaySwipeAnimation) {
+                        pagerState.animateScrollToPage(targetPage)
+                    } else {
+                        pagerState.scrollToPage(targetPage)
+                    }
+                }
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
             if (isLoading && currentSchedule == null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = colorScheme.primary)
                 }
             } else {
-                AnimatedContent(
-                    targetState = selectedDayIndex,
-                    transitionSpec = {
-                        if (overlaySwipeAnimation) {
-                            val forward = DayCycleHelper.isForwardTransition(initialState, targetState, isLandscape)
-                            if (forward) {
-                                (slideInHorizontally(
-                                    animationSpec = tween(300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
-                                ) { fullWidth -> fullWidth } + fadeIn(tween(150)))
-                                    .togetherWith(
-                                        slideOutHorizontally(
-                                            animationSpec = tween(300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
-                                        ) { fullWidth -> -fullWidth } + fadeOut(tween(150))
-                                    )
-                            } else {
-                                (slideInHorizontally(
-                                    animationSpec = tween(300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
-                                ) { fullWidth -> -fullWidth } + fadeIn(tween(150)))
-                                    .togetherWith(
-                                        slideOutHorizontally(
-                                            animationSpec = tween(300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
-                                        ) { fullWidth -> fullWidth } + fadeOut(tween(150))
-                                    )
-                            }
-                        } else {
-                            EnterTransition.None.togetherWith(ExitTransition.None)
-                        }
-                    },
-                    label = "schedule_day_content"
-                ) { dayIdx ->
-                    if (dayIdx == 6 && isLandscape) {
-                        val isVacation = VacationChecker.isVacation(context)
-                        val currentLessonBell = remember(realtimeState) {
-                            BellSchedule.getCurrentBellState(Calendar.getInstance(), isVacation)
-                        }
-                        val currentPairBell = remember(realtimeState) {
-                            PairSchedule.getCurrentPairState(Calendar.getInstance(), isVacation)
-                        }
-                        val activeLessonNum = (currentLessonBell as? BellState.InLesson)?.num
-                        val activePairNum = (currentPairBell as? BellState.InLesson)?.num
+                val isVacation = remember(currentSchedule?.weekStart) {
+                    VacationChecker.isVacation(context)
+                }
+                val currentLessonBell = remember(realtimeState, isVacation) {
+                    BellSchedule.getCurrentBellState(Calendar.getInstance(), isVacation)
+                }
+                val currentPairBell = remember(realtimeState, isVacation) {
+                    PairSchedule.getCurrentPairState(Calendar.getInstance(), isVacation)
+                }
+                val activeLessonNum = (currentLessonBell as? BellState.InLesson)?.num
+                val activePairNum = (currentPairBell as? BellState.InLesson)?.num
 
+                HorizontalPager(
+                    state = pagerState,
+                    beyondViewportPageCount = 1,
+                    key = { page -> "${cycleOrder[page % cycleOrder.size]}_$page" },
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    val dayIdx = cycleOrder[page % cycleOrder.size]
+                    if (dayIdx == 6 && isLandscape) {
                         WeekScheduleTable(
                             schedule = currentSchedule,
                             weekStartFallbackOffset = 0,
@@ -741,16 +742,6 @@ fun ScheduleScreen(
                         }
                     } else {
                         val isToday = dayIdx == realtimeState.dayIndex && isThisWeek
-                        val isVacation = VacationChecker.isVacation(context)
-                        val currentLessonBell = remember(realtimeState) {
-                            BellSchedule.getCurrentBellState(Calendar.getInstance(), isVacation)
-                        }
-                        val currentPairBell = remember(realtimeState) {
-                            PairSchedule.getCurrentPairState(Calendar.getInstance(), isVacation)
-                        }
-                        val activeLessonNum = (currentLessonBell as? BellState.InLesson)?.num
-                        val activePairNum = (currentPairBell as? BellState.InLesson)?.num
-
                         val canShowPencilButton = notesRepository != null
 
                         val selectedDateIso = remember(currentSchedule?.weekStart, dayIdx) {
@@ -759,15 +750,16 @@ fun ScheduleScreen(
                         val notesForDay = remember(allNotes, targetName, selectedDateIso) {
                             allNotes.filter { it.targetName == targetName && it.date == selectedDateIso }
                         }
-                        val beforeNote = notesForDay.firstOrNull { it.slotType == SlotType.BEFORE_LESSONS }
-                        val afterNote = notesForDay.firstOrNull { it.slotType == SlotType.AFTER_LESSONS }
+                        val beforeNote = remember(notesForDay) { notesForDay.firstOrNull { it.slotType == SlotType.BEFORE_LESSONS } }
+                        val afterNote = remember(notesForDay) { notesForDay.firstOrNull { it.slotType == SlotType.AFTER_LESSONS } }
 
-                        // Subgroup filtering for lesson homework/notes
-                        fun filterNotesForLesson(lsnNum: Int): List<ScheduleNote> {
-                            return notesForDay.filter {
-                                it.slotType == SlotType.LESSON && it.lessonNum == lsnNum &&
-                                (it.subgroup == null || it.subgroup == userSubgroup || (it.subject?.contains("технолог", ignoreCase = true) == true && it.subgroup == userTechSubgroup))
-                            }
+                        val notesByLesson = remember(notesForDay, userSubgroup, userTechSubgroup) {
+                            notesForDay
+                                .filter {
+                                    it.slotType == SlotType.LESSON && it.lessonNum != null &&
+                                    (it.subgroup == null || it.subgroup == userSubgroup || (it.subject?.contains("технолог", ignoreCase = true) == true && it.subgroup == userTechSubgroup))
+                                }
+                                .groupBy { it.lessonNum!! }
                         }
 
                         val itemsUi = remember(lessons, isTeacherMode, targetName, showPairsSchedule) {
@@ -794,7 +786,7 @@ fun ScheduleScreen(
                                     .fillMaxSize()
                             ) {
                                 if (beforeNote != null) {
-                                    item {
+                                    item(key = "before_${beforeNote.id}") {
                                         SlotNoteCard(
                                             note = beforeNote,
                                             title = "До уроков",
@@ -804,7 +796,7 @@ fun ScheduleScreen(
                                 }
 
                                 if (itemsUi.isEmpty() && orphanLessonNotes.isEmpty() && beforeNote == null && afterNote == null) {
-                                    item {
+                                    item(key = "empty_$dayIdx") {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -820,13 +812,21 @@ fun ScheduleScreen(
                                     }
                                 }
 
-                                items(itemsUi) { item ->
+                                items(
+                                    items = itemsUi,
+                                    key = { item ->
+                                        when (item) {
+                                            is ScheduleItemUi.SingleLesson -> "single_${dayIdx}_${item.lesson.num}"
+                                            is ScheduleItemUi.CombinedPair -> "pair_${dayIdx}_${item.pairNum}_${item.firstLesson.num}"
+                                        }
+                                    }
+                                ) { item ->
                                     when (item) {
                                         is ScheduleItemUi.SingleLesson -> {
                                             val lesson = item.lesson
                                             val isActive = isToday && activeLessonNum == lesson.num
                                             val changes = currentSchedule?.getChangesForLesson(dayIdx, lesson.num) ?: emptyList()
-                                            val lNotes = filterNotesForLesson(lesson.num)
+                                            val lNotes = notesByLesson[lesson.num].orEmpty()
                                             LessonCard(
                                                 lesson = lesson,
                                                 change = changes.firstOrNull(),
@@ -863,7 +863,7 @@ fun ScheduleScreen(
                                             val isPairActive = isToday && (activePairNum == item.pairNum || activeLessonNum == item.firstLesson.num || activeLessonNum == item.secondLesson.num)
                                             val isL1Active = isToday && (activeLessonNum == item.firstLesson.num)
                                             val isL2Active = isToday && (activeLessonNum == item.secondLesson.num)
-                                            val pNotes = filterNotesForLesson(item.firstLesson.num) + filterNotesForLesson(item.secondLesson.num)
+                                            val pNotes = notesByLesson[item.firstLesson.num].orEmpty() + notesByLesson[item.secondLesson.num].orEmpty()
                                             PairCard(
                                                 pairUi = item,
                                                 changesL1 = changes1,

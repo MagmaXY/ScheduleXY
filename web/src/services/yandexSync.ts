@@ -350,6 +350,97 @@ class YandexSyncService {
       return null;
     }
   }
+
+  public isAuthorized(): boolean {
+    return Boolean(localStorage.getItem(YANDEX_TOKEN_KEY));
+  }
+
+  private async publishResourceAndGetUrl(token: string, remotePath: string): Promise<string | null> {
+    try {
+      const pubRes = await fetch(
+        `https://cloud-api.yandex.net/v1/disk/resources/publish?path=${encodeURIComponent(remotePath)}`,
+        {
+          method: 'PUT',
+          headers: { Authorization: `OAuth ${token}` },
+        }
+      );
+      if (!pubRes.ok && pubRes.status !== 200 && pubRes.status !== 202) {
+        return null;
+      }
+
+      const metaRes = await fetch(
+        `https://cloud-api.yandex.net/v1/disk/resources?path=${encodeURIComponent(
+          remotePath
+        )}&fields=public_url,public_key`,
+        {
+          headers: { Authorization: `OAuth ${token}` },
+        }
+      );
+      if (!metaRes.ok) return null;
+      const meta = await metaRes.json();
+      return meta.public_url || null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async prepareNoteForClassShare(
+    note: ScheduleNote
+  ): Promise<{ note: ScheduleNote; publicUrls: Record<string, string> }> {
+    const token = localStorage.getItem(YANDEX_TOKEN_KEY);
+    if (!token) {
+      throw new Error('Войдите в Яндекс.Диск, чтобы поделиться');
+    }
+
+    const atts = note.attachments || [];
+    const publicUrls: Record<string, string> = {};
+    const updatedAtts: NoteAttachment[] = [];
+    let changed = false;
+
+    for (const att of atts) {
+      let remotePath = att.remotePath || null;
+      if (!remotePath) {
+        remotePath = await this.uploadAttachmentIfLocal(token, att);
+        if (remotePath) {
+          changed = true;
+        }
+      }
+      if (!remotePath) {
+        throw new Error(`Не удалось загрузить файл «${att.name}» на Яндекс.Диск`);
+      }
+
+      const pubUrl = await this.publishResourceAndGetUrl(token, remotePath);
+      if (!pubUrl) {
+        throw new Error(`Не удалось сделать файл «${att.name}» публичным на Яндекс.Диске`);
+      }
+      publicUrls[att.id] = pubUrl;
+      updatedAtts.push({ ...att, remotePath });
+    }
+
+    const finalNote: ScheduleNote = { ...note, attachments: updatedAtts };
+    if (changed) {
+      await useNotesStore.getState().updateNote(finalNote);
+    }
+    return { note: finalNote, publicUrls };
+  }
+
+  public async downloadPublicAttachmentBlob(publicUrl: string): Promise<Blob | null> {
+    try {
+      const metaRes = await fetch(
+        `https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=${encodeURIComponent(
+          publicUrl
+        )}`
+      );
+      if (!metaRes.ok) return null;
+      const meta = await metaRes.json();
+      if (!meta.href) return null;
+      const dlRes = await fetch(getProxiedUrl(meta.href));
+      if (!dlRes.ok) return null;
+      return await dlRes.blob();
+    } catch {
+      return null;
+    }
+  }
 }
 
 export const yandexSyncService = new YandexSyncService();

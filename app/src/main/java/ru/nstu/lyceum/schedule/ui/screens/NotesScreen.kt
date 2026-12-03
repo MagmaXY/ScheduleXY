@@ -1,7 +1,13 @@
 package ru.nstu.lyceum.schedule.ui.screens
 
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
@@ -98,6 +104,8 @@ import ru.nstu.lyceum.schedule.data.local.NotesRepository
 import ru.nstu.lyceum.schedule.data.local.ScheduleNote
 import ru.nstu.lyceum.schedule.data.local.SlotType
 import ru.nstu.lyceum.schedule.data.repository.PreferencesRepository
+import ru.nstu.lyceum.schedule.data.sync.ClassShareRepository
+import ru.nstu.lyceum.schedule.data.sync.SharedClassNoteDto
 import ru.nstu.lyceum.schedule.ui.components.NoteEditDialog
 import ru.nstu.lyceum.schedule.ui.util.MarkdownRenderer
 import ru.nstu.lyceum.schedule.ui.util.NotesTimeHelper
@@ -123,7 +131,9 @@ fun NotesScreen(
     userTechSubgroup: Int = 1,
     isMiddleSchool: Boolean = false,
     overlaySwipeAnimation: Boolean = true,
-    onDownloadRemoteFile: (suspend (String) -> ByteArray?)? = null
+    onDownloadRemoteFile: (suspend (String) -> ByteArray?)? = null,
+    isYandexSynced: Boolean = false,
+    classShareRepository: ClassShareRepository? = null
 ) {
     val isTeacherMode = targetType == PreferencesRepository.TYPE_TEACHER
     var dropdownExpanded by remember { mutableStateOf(false) }
@@ -138,6 +148,11 @@ fun NotesScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var createDialogType by remember(isTeacherMode) { mutableStateOf(if (isTeacherMode) NoteType.NOTE else NoteType.HOMEWORK) }
     var searchQuery by remember { mutableStateOf("") }
+    val screenScope = rememberCoroutineScope()
+    var isCheckingClassNotes by remember { mutableStateOf(false) }
+    var incomingSharedNotes by remember { mutableStateOf<List<SharedClassNoteDto>?>(null) }
+    var isImportingShared by remember { mutableStateOf(false) }
+    var sharingNoteId by remember { mutableStateOf<String?>(null) }
 
     val todayIso = remember { NotesTimeHelper.getTodayIso() }
 
@@ -562,18 +577,59 @@ fun NotesScreen(
                         }
 
                         val completedCount = currentTargetNotes.count { it.isCompleted }
-                        if (completedCount > 0) {
-                            Text(
-                                text = "Очистить сделанные",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                color = colorScheme.primary,
-                                modifier = Modifier
-                                    .clickable {
-                                        notesRepository.cleanupOldCompleted(olderThanDays = 0)
-                                        Toast.makeText(context, "Выполненные записи удалены", Toast.LENGTH_SHORT).show()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!isTeacherMode && classShareRepository != null && targetName.isNotBlank()) {
+                                IconButton(
+                                    onClick = {
+                                        if (!isCheckingClassNotes) {
+                                            isCheckingClassNotes = true
+                                            screenScope.launch {
+                                                val res = classShareRepository.fetchNewNotesForClass(targetName)
+                                                isCheckingClassNotes = false
+                                                res.onSuccess { fresh ->
+                                                    if (fresh.isEmpty()) {
+                                                        Toast.makeText(context, "Новых записей для $targetName нет", Toast.LENGTH_SHORT).show()
+                                                    } else {
+                                                        incomingSharedNotes = fresh
+                                                    }
+                                                }.onFailure { err ->
+                                                    Toast.makeText(context, err.message ?: "Ошибка обновления", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    if (isCheckingClassNotes) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = colorScheme.primary
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.Refresh,
+                                            contentDescription = "Обновить ДЗ и заметки класса",
+                                            tint = colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
-                                    .padding(vertical = 4.dp, horizontal = 6.dp)
-                            )
+                                }
+                            }
+
+                            if (completedCount > 0) {
+                                Text(
+                                    text = "Очистить сделанные",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                    color = colorScheme.primary,
+                                    modifier = Modifier
+                                        .clickable {
+                                            notesRepository.cleanupOldCompleted(olderThanDays = 0)
+                                            Toast.makeText(context, "Выполненные записи удалены", Toast.LENGTH_SHORT).show()
+                                        }
+                                        .padding(vertical = 4.dp, horizontal = 6.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -746,6 +802,22 @@ fun NotesScreen(
                                     note = note,
                                     isDebt = isDebt,
                                     onDownloadRemoteFile = onDownloadRemoteFile,
+                                    canShareWithClass = !isTeacherMode && isYandexSynced && classShareRepository != null,
+                                    isSharing = sharingNoteId == note.id,
+                                    onShareWithClass = {
+                                        if (sharingNoteId == null && classShareRepository != null) {
+                                            sharingNoteId = note.id
+                                            screenScope.launch {
+                                                val res = classShareRepository.shareNoteWithClass(note)
+                                                sharingNoteId = null
+                                                res.onSuccess {
+                                                    Toast.makeText(context, "Опубликовано для ${note.targetName} на 3 недели", Toast.LENGTH_SHORT).show()
+                                                }.onFailure { err ->
+                                                    Toast.makeText(context, err.message ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
+                                        }
+                                    },
                                     onToggleCompleted = { notesRepository.toggleCompleted(note.id) },
                                     onEdit = { noteToEdit = note },
                                     onDelete = {
@@ -863,6 +935,184 @@ fun NotesScreen(
             onDismiss = { noteToEdit = null }
         )
     }
+
+    if (incomingSharedNotes != null && classShareRepository != null) {
+        SharedNotesImportDialog(
+            className = targetName,
+            items = incomingSharedNotes!!,
+            isImporting = isImportingShared,
+            isYandexSynced = isYandexSynced,
+            onImport = { selectedItems ->
+                isImportingShared = true
+                screenScope.launch {
+                    val res = classShareRepository.importSharedNotes(selectedItems)
+                    isImportingShared = false
+                    incomingSharedNotes = null
+                    res.onSuccess { count ->
+                        val suffix = if (isYandexSynced) " и синхронизировано с Яндекс.Диском" else ""
+                        Toast.makeText(context, "Сохранено в кеш: $count$suffix", Toast.LENGTH_LONG).show()
+                    }.onFailure { err ->
+                        Toast.makeText(context, err.message ?: "Ошибка импорта", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onDismiss = {
+                if (!isImportingShared) incomingSharedNotes = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun SharedNotesImportDialog(
+    className: String,
+    items: List<SharedClassNoteDto>,
+    isImporting: Boolean,
+    isYandexSynced: Boolean,
+    onImport: (List<SharedClassNoteDto>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedIds by remember(items) {
+        mutableStateOf(items.map { it.sourceNoteId }.toSet())
+    }
+    val colorScheme = MaterialTheme.colorScheme
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text(
+                    text = "Новые записи ($className)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+                Text(
+                    text = if (isYandexSynced) {
+                        "Файлы сохранятся в кеш и загрузятся на ваш Яндекс.Диск"
+                    } else {
+                        "Записи и файлы сохранятся локально в кеш"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(items, key = { it.sourceNoteId }) { item ->
+                    val checked = item.sourceNoteId in selectedIds
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colorScheme.surfaceContainerHigh,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !isImporting) {
+                                selectedIds = if (checked) {
+                                    selectedIds - item.sourceNoteId
+                                } else {
+                                    selectedIds + item.sourceNoteId
+                                }
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { isChecked ->
+                                    if (!isImporting) {
+                                        selectedIds = if (isChecked) {
+                                            selectedIds + item.sourceNoteId
+                                        } else {
+                                            selectedIds - item.sourceNoteId
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    val title = if (item.noteType == "homework") {
+                                        item.subject ?: "ДЗ"
+                                    } else {
+                                        "Заметка"
+                                    }
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = NotesTimeHelper.formatDateWithDay(item.noteDate),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (item.text.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = item.text,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = colorScheme.onSurface
+                                    )
+                                }
+                                val attCount = item.attachments?.size ?: 0
+                                if (attCount > 0 || !item.authorName.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    val meta = buildList {
+                                        if (attCount > 0) add("Файлов: $attCount")
+                                        if (!item.authorName.isNullOrBlank()) add("От: ${item.authorName}")
+                                    }.joinToString(" • ")
+                                    Text(
+                                        text = meta,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val chosen = items.filter { it.sourceNoteId in selectedIds }
+                    onImport(chosen)
+                },
+                enabled = !isImporting && selectedIds.isNotEmpty()
+            ) {
+                if (isImporting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Копирование...")
+                } else {
+                    Text("Скопировать (${selectedIds.size})")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isImporting) {
+                Text("Отмена")
+            }
+        }
+    )
 }
 
 @Composable
@@ -870,6 +1120,9 @@ private fun NoteItemCard(
     note: ScheduleNote,
     isDebt: Boolean,
     onDownloadRemoteFile: (suspend (String) -> ByteArray?)? = null,
+    canShareWithClass: Boolean = false,
+    isSharing: Boolean = false,
+    onShareWithClass: () -> Unit = {},
     onToggleCompleted: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -1097,6 +1350,29 @@ private fun NoteItemCard(
                                     text = "На след. урок",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+
+                    if (canShareWithClass) {
+                        IconButton(
+                            onClick = onShareWithClass,
+                            enabled = !isSharing,
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            if (isSharing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    strokeWidth = 2.dp,
+                                    color = colorScheme.primary
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Поделиться с классом",
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }

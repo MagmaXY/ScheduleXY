@@ -5,10 +5,16 @@ import { useScheduleStore } from '../store/scheduleStore';
 import { TargetSelector } from '../components/schedule/TargetSelector';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
-import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X } from 'lucide-react';
+import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RefreshCw } from 'lucide-react';
 import { ScheduleNote } from '../types/notes';
 import { downloadAttachment, formatFileSize } from '../services/noteFilesService';
 import { yandexSyncService } from '../services/yandexSync';
+import {
+  shareNoteWithClass,
+  fetchNewNotesForClass,
+  importSharedNotes,
+  SharedClassNoteDto,
+} from '../services/classShareService';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { toLocalDateIso } from '../utils/dateUtils';
 import {
@@ -42,6 +48,19 @@ export const NotesPage: React.FC = () => {
   const [editingNote, setEditingNote] = useState<ScheduleNote | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const [isYandexAuthorized, setIsYandexAuthorized] = useState(() => yandexSyncService.isAuthorized());
+  const [sharingNoteId, setSharingNoteId] = useState<string | null>(null);
+  const [isCheckingClassNotes, setIsCheckingClassNotes] = useState(false);
+  const [incomingSharedNotes, setIncomingSharedNotes] = useState<SharedClassNoteDto[] | null>(null);
+  const [selectedSharedIds, setSelectedSharedIds] = useState<Set<string>>(new Set());
+  const [isImportingShared, setIsImportingShared] = useState(false);
+
+  useEffect(() => {
+    return yandexSyncService.subscribe(() => {
+      setIsYandexAuthorized(yandexSyncService.isAuthorized());
+    });
+  }, []);
 
   const todayIso = toLocalDateIso();
 
@@ -235,14 +254,44 @@ export const NotesPage: React.FC = () => {
             )}
           </div>
 
-          {completedCount > 0 && (
-            <button
-              onClick={() => cleanupOldCompleted(0)}
-              className="text-xs text-[var(--nika-subject)] hover:underline whitespace-nowrap ml-2 font-medium"
-            >
-              Очистить сделанные
-            </button>
-          )}
+          <div className="flex items-center gap-2 ml-2 shrink-0">
+            {!isTeacherMode && targetName && (
+              <button
+                type="button"
+                disabled={isCheckingClassNotes}
+                onClick={async () => {
+                  setIsCheckingClassNotes(true);
+                  try {
+                    const fresh = await fetchNewNotesForClass(targetName);
+                    if (fresh.length === 0) {
+                      alert(`Новых записей для ${targetName} нет`);
+                    } else {
+                      setSelectedSharedIds(new Set(fresh.map((n) => n.source_note_id)));
+                      setIncomingSharedNotes(fresh);
+                    }
+                  } catch (err: any) {
+                    alert(err?.message || 'Ошибка обновления');
+                  } finally {
+                    setIsCheckingClassNotes(false);
+                  }
+                }}
+                className="h-8 px-2 rounded-lg text-xs font-medium text-[var(--nika-subject)] hover:bg-[var(--md-surface-variant)]/60 flex items-center gap-1 transition-colors disabled:opacity-50"
+                title="Обновить ДЗ и заметки класса из общей базы"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isCheckingClassNotes ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Обновить</span>
+              </button>
+            )}
+
+            {completedCount > 0 && (
+              <button
+                onClick={() => cleanupOldCompleted(0)}
+                className="text-xs text-[var(--nika-subject)] hover:underline whitespace-nowrap font-medium"
+              >
+                Очистить сделанные
+              </button>
+            )}
+          </div>
         </div>
         <div className="px-3 pb-2.5">
           <div className="relative flex items-center">
@@ -446,6 +495,28 @@ export const NotesPage: React.FC = () => {
                         </button>
                       )}
 
+                      {!isTeacherMode && isYandexAuthorized && (
+                        <button
+                          type="button"
+                          disabled={sharingNoteId === note.id}
+                          onClick={async () => {
+                            setSharingNoteId(note.id);
+                            try {
+                              await shareNoteWithClass(note);
+                              alert(`Опубликовано для ${note.targetName} на 3 недели`);
+                            } catch (err: any) {
+                              alert(err?.message || 'Ошибка публикации');
+                            } finally {
+                              setSharingNoteId(null);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-[var(--nika-subject)] hover:bg-[var(--nika-subject)]/10 transition-colors disabled:opacity-50"
+                          title="Поделиться с классом"
+                        >
+                          <Share2 className={`w-4 h-4 ${sharingNoteId === note.id ? 'animate-pulse' : ''}`} />
+                        </button>
+                      )}
+
                       <button
                         onClick={() => {
                           setEditingNote(note);
@@ -504,6 +575,120 @@ export const NotesPage: React.FC = () => {
             setEditingNote(null);
           }}
         />
+      )}
+
+      {/* Import Shared Class Notes Modal */}
+      {incomingSharedNotes && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => !isImportingShared && setIncomingSharedNotes(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[var(--md-surface)] border border-[var(--md-border-light)] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-[var(--md-border-light)]">
+              <h3 className="text-base font-bold text-[var(--md-text-primary)]">
+                Новые записи ({targetName})
+              </h3>
+              <p className="text-xs text-[var(--md-text-muted)] mt-0.5">
+                {isYandexAuthorized
+                  ? 'Файлы сохранятся в кеш и загрузятся на ваш Яндекс.Диск'
+                  : 'Записи и файлы сохранятся локально в кеш'}
+              </p>
+            </div>
+
+            <div className="p-3 space-y-2 overflow-y-auto flex-1">
+              {incomingSharedNotes.map((item) => {
+                const checked = selectedSharedIds.has(item.source_note_id);
+                const title = item.note_type === 'homework' ? item.subject || 'ДЗ' : 'Заметка';
+                const attCount = item.attachments?.length || 0;
+                return (
+                  <label
+                    key={item.source_note_id}
+                    className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--md-surface-variant)]/50 border border-[var(--md-border-light)] cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={isImportingShared}
+                      onChange={(e) => {
+                        const next = new Set(selectedSharedIds);
+                        if (e.target.checked) next.add(item.source_note_id);
+                        else next.delete(item.source_note_id);
+                        setSelectedSharedIds(next);
+                      }}
+                      className="mt-1 accent-[var(--nika-subject)]"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[var(--md-text-primary)] truncate">
+                          {title}
+                        </span>
+                        <span className="text-[11px] text-[var(--md-text-muted)] shrink-0">
+                          {formatDateWithDay(item.note_date)}
+                        </span>
+                      </div>
+                      {item.text && (
+                        <p className="text-xs text-[var(--md-text-secondary)] line-clamp-3 mt-1 whitespace-pre-wrap">
+                          {item.text}
+                        </p>
+                      )}
+                      {(attCount > 0 || item.author_name) && (
+                        <div className="text-[11px] text-[var(--nika-subject)] mt-1 font-medium">
+                          {[
+                            attCount > 0 ? `Файлов: ${attCount}` : '',
+                            item.author_name ? `От: ${item.author_name}` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
+                        </div>
+                      )}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="px-4 py-3 border-t border-[var(--md-border-light)] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isImportingShared}
+                onClick={() => setIncomingSharedNotes(null)}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]"
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                disabled={isImportingShared || selectedSharedIds.size === 0}
+                onClick={async () => {
+                  setIsImportingShared(true);
+                  try {
+                    const chosen = incomingSharedNotes.filter((n) =>
+                      selectedSharedIds.has(n.source_note_id)
+                    );
+                    const count = await importSharedNotes(chosen);
+                    setIncomingSharedNotes(null);
+                    const suffix = isYandexAuthorized
+                      ? ' и синхронизировано с Яндекс.Диском'
+                      : '';
+                    alert(`Сохранено в кеш: ${count}${suffix}`);
+                  } catch (err: any) {
+                    alert(err?.message || 'Ошибка импорта');
+                  } finally {
+                    setIsImportingShared(false);
+                  }
+                }}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--nika-subject)] text-white disabled:opacity-50"
+              >
+                {isImportingShared
+                  ? 'Копирование...'
+                  : `Скопировать (${selectedSharedIds.size})`}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
