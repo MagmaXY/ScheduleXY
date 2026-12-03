@@ -76,10 +76,25 @@ class ClassShareRepository(
     }
 
     private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .writeTimeout(20, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(90, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .build()
+
+    private fun executeWithRetry(request: Request, maxAttempts: Int = 2): okhttp3.Response {
+        var lastException: Exception? = null
+        for (attempt in 1..maxAttempts) {
+            try {
+                return httpClient.newCall(request).execute()
+            } catch (e: java.io.IOException) {
+                lastException = e
+                if (attempt == maxAttempts) throw e
+                Thread.sleep(600L * attempt)
+            }
+        }
+        throw lastException ?: IllegalStateException("Network error")
+    }
 
     private val gson = Gson()
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -169,7 +184,7 @@ class ClassShareRepository(
                 .post(bodyJson.toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
 
-            httpClient.newCall(request).execute().use { res ->
+            executeWithRetry(request).use { res ->
                 if (!res.isSuccessful) {
                     val errText = res.body?.string()?.take(200) ?: ""
                     return@withContext Result.failure(
@@ -206,7 +221,7 @@ class ClassShareRepository(
                 .get()
                 .build()
 
-            httpClient.newCall(request).execute().use { res ->
+            executeWithRetry(request).use { res ->
                 if (!res.isSuccessful) {
                     val errText = res.body?.string()?.take(200) ?: ""
                     return@withContext Result.failure(
