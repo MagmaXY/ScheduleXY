@@ -185,7 +185,7 @@ export async function importSharedNotes(items: SharedClassNoteDto[]): Promise<nu
         name: att.name,
         mimeType: att.mime_type || 'application/octet-stream',
         size: att.size || 0,
-        remotePath: null, // Will upload to personal Yandex Disk on sync if enabled
+        remotePath: undefined, // Will upload to personal Yandex Disk on sync if enabled
         createdAt: now,
       });
     }
