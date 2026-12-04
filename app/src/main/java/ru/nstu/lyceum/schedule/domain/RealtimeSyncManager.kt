@@ -19,7 +19,8 @@ class RealtimeSyncManager(
 
     data class RealtimeState(
         val dayIndex: Int,
-        val bellState: BellState
+        val bellState: BellState,
+        val lessonBellState: BellState = bellState
     ) {
         val timeString: String get() = ""
         val dateString: String get() = ""
@@ -40,16 +41,18 @@ class RealtimeSyncManager(
         val isVacation = context?.let { VacationChecker.isVacation(it, cal) } ?: false
         val prefs = context?.let { ru.nstu.lyceum.schedule.data.repository.PreferencesRepository(it) }
         val isPairsMode = prefs?.statusBarPairsMode == true
+        val lessonBell = BellSchedule.getCurrentBellState(cal, isVacation)
         val bell = if (isPairsMode) {
             PairSchedule.getCurrentPairState(cal, isVacation)
         } else {
-            BellSchedule.getCurrentBellState(cal, isVacation)
+            lessonBell
         }
         val dayIdx = BellSchedule.getScheduleDayIndex(cal)
 
         return RealtimeState(
             dayIndex = dayIdx,
-            bellState = bell
+            bellState = bell,
+            lessonBellState = lessonBell
         )
     }
 

@@ -25,6 +25,15 @@ export function formatGroup(label?: string | null): string {
   return digits ? `${digits} группа` : trimmed;
 }
 
+export function splitCombinedClasses(raw?: string | null): string[] {
+  if (!raw || !raw.trim()) return [];
+  const parts = raw
+    .split(/[,;/+]+|\s+(?=\d+[-–а-яА-Яa-zA-Z])/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  return Array.from(new Set(parts));
+}
+
 interface LessonBodyProps {
   lesson: Lesson;
   changes: ScheduleChangeItem[];
@@ -77,12 +86,7 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
                   className={`flex items-center flex-wrap gap-1 ${metaSizeClass} text-[var(--nika-cancel)]`}
                 >
                   {isTeacherMode ? (
-                    className &&
-                      className
-                        .split(',')
-                        .map((c) => c.trim())
-                        .filter(Boolean)
-                        .map((clsItem) => (
+                    splitCombinedClasses(className).map((clsItem) => (
                           <button
                             key={clsItem}
                             type="button"
@@ -283,12 +287,7 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
 
             <div className={`flex items-center flex-wrap gap-1 mt-0.5 ${metaSizeClass}`}>
               {isTeacherMode ? (
-                displayClass &&
-                  displayClass
-                    .split(',')
-                    .map((c) => c.trim())
-                    .filter(Boolean)
-                    .map((clsItem) => (
+                splitCombinedClasses(displayClass).map((clsItem) => (
                       <button
                         key={clsItem}
                         type="button"
@@ -327,12 +326,7 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
                       {displayTeacher}
                     </button>
                   )}
-                  {displayClass &&
-                    displayClass
-                      .split(',')
-                      .map((c) => c.trim())
-                      .filter(Boolean)
-                      .map((clsItem) => (
+                  {splitCombinedClasses(displayClass).map((clsItem) => (
                         <button
                           key={clsItem}
                           type="button"

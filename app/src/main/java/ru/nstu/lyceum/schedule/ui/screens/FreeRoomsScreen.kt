@@ -232,7 +232,7 @@ fun FreeRoomsScreen(
                     ) {
                         (1..12).forEach { num ->
                             val isSelected = num == selectedLessonNum
-                            val isCurrentLesson = (realtimeState.bellState.activeLessonNum == num) && (selectedDayIndex == realtimeState.dayIndex)
+                            val isCurrentLesson = (realtimeState.lessonBellState.activeLessonNum == num) && (selectedDayIndex == realtimeState.dayIndex)
 
                             val textColor = when {
                                 isCurrentLesson -> colorScheme.primary

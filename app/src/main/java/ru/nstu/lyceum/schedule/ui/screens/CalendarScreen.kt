@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -676,7 +679,11 @@ fun CalendarScreen(
             }
         }
 
+        val calendarListState = rememberLazyListState()
+        val coroutineScope = rememberCoroutineScope()
+
         LazyColumn(
+            state = calendarListState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1237,7 +1244,22 @@ fun CalendarScreen(
                     OutlinedCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 2.5.dp),
+                            .padding(vertical = 2.5.dp)
+                            .clickable {
+                                val parts = ev.date.split("-")
+                                if (parts.size == 3) {
+                                    val y = parts[0].toIntOrNull()
+                                    val m = parts[1].toIntOrNull()
+                                    if (y != null && m != null) {
+                                        val monthDiff = (y - todayYear) * 12 + ((m - 1) - todayMonth)
+                                        calendarMonthOffset = monthDiff
+                                    }
+                                }
+                                selectedDateString = ev.date
+                                coroutineScope.launch {
+                                    calendarListState.animateScrollToItem(0)
+                                }
+                            },
                         shape = RoundedCornerShape(10.dp),
                         colors = CardDefaults.outlinedCardColors(
                             containerColor = colorScheme.surface

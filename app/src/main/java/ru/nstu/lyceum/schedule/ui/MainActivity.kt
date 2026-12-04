@@ -21,7 +21,10 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -108,6 +111,7 @@ import ru.nstu.lyceum.schedule.ui.theme.ScheduleXYTheme
 import ru.nstu.lyceum.schedule.widget.ScheduleWidgetProvider
 import java.util.Calendar
 
+@OptIn(ExperimentalFoundationApi::class)
 class MainActivity : ComponentActivity() {
 
     private val requestNotificationPermissionLauncher = registerForActivityResult(
@@ -823,8 +827,24 @@ class MainActivity : ComponentActivity() {
                             .padding(innerPadding)
                             .background(MaterialTheme.colorScheme.background)
                     ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            when (currentTab) {
+                        val tabPagerState = rememberPagerState(
+                            initialPage = currentTab.coerceIn(0, 4),
+                            pageCount = { 5 }
+                        )
+                        LaunchedEffect(currentTab) {
+                            if (tabPagerState.currentPage != currentTab) {
+                                tabPagerState.scrollToPage(currentTab)
+                            }
+                        }
+
+                        HorizontalPager(
+                            state = tabPagerState,
+                            userScrollEnabled = false,
+                            beyondBoundsPageCount = 4,
+                            key = { it },
+                            modifier = Modifier.fillMaxSize()
+                        ) { page ->
+                            when (page) {
                                 0 -> ScheduleScreen(
                                     currentSchedule = currentSchedule,
                                     classesList = classesList,

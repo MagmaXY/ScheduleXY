@@ -11,6 +11,7 @@ import {
   findChangeForSubgroup,
   isLessonTotallyCancelled,
 } from '../../utils/notesLessonHelper';
+import { splitCombinedClasses } from './LessonBody';
 
 interface Props {
   lesson: Lesson;
@@ -116,18 +117,19 @@ export const LessonCard: React.FC<Props> = ({
                     return (
                       <div key={idx} className="flex items-center flex-wrap gap-1 text-[12px] text-[var(--nika-cancel)]">
                         {isTeacherMode ? (
-                          className && (
+                          splitCombinedClasses(className).map((clsItem) => (
                             <button
+                              key={clsItem}
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                onTeacherClassClick?.(className);
+                                onTeacherClassClick?.(clsItem);
                               }}
                               className="px-1 py-0.5 rounded font-bold border border-[var(--md-border-light)] text-[var(--nika-cancel)] line-through hover:bg-[var(--md-surface-variant)] transition-colors"
                             >
-                              {className}
+                              {clsItem}
                             </button>
-                          )
+                          ))
                         ) : (
                           teacher && (
                             <button
@@ -269,12 +271,13 @@ export const LessonCard: React.FC<Props> = ({
                     {/* Teacher / Class, Group, Room info line */}
                     <div className="flex items-center flex-wrap gap-1 mt-0.5 text-[12px]">
                       {isTeacherMode ? (
-                        displayClass && (
+                        splitCombinedClasses(displayClass).map((clsItem) => (
                           <button
+                            key={clsItem}
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onTeacherClassClick?.(displayClass);
+                              onTeacherClassClick?.(clsItem);
                             }}
                             className={`px-1 py-0.5 rounded font-bold border transition-colors hover:bg-[var(--md-surface-variant)] ${
                               isSgCancelled
@@ -284,9 +287,9 @@ export const LessonCard: React.FC<Props> = ({
                                 : 'text-[var(--nika-teacher)] border-[var(--md-border-light)]'
                             }`}
                           >
-                            {displayClass}
+                            {clsItem}
                           </button>
-                        )
+                        ))
                       ) : (
                         displayTeacher && (
                           <button

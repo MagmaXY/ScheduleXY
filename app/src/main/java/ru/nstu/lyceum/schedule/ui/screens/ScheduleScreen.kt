@@ -5,6 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -611,49 +613,7 @@ fun ScheduleScreen(
         // Lessons List Content with real-time HorizontalPager (pre-composes adjacent days for zero-lag swiping)
         val cycleOrder = remember(isLandscape) { DayCycleHelper.cycleOrder(isLandscape) }
         val totalPages = cycleOrder.size * 1000
-        val initialPagerPage = remember(cycleOrder) {
-            val base = (totalPages / 2) - ((totalPages / 2) % cycleOrder.size)
-            val idx = cycleOrder.indexOf(selectedDayIndex).coerceAtLeast(0)
-            base + idx
-        }
-        val pagerState = rememberPagerState(
-            initialPage = initialPagerPage,
-            pageCount = { totalPages }
-        )
-
-        LaunchedEffect(pagerState, cycleOrder) {
-            snapshotFlow { pagerState.currentPage }
-                .distinctUntilChanged()
-                .collect { page ->
-                    val dayFromPage = cycleOrder[page % cycleOrder.size]
-                    if (dayFromPage != selectedDayIndex) {
-                        onDaySelected(dayFromPage)
-                    }
-                }
-        }
-
-        LaunchedEffect(selectedDayIndex, cycleOrder) {
-            val currentDayFromPage = cycleOrder[pagerState.currentPage % cycleOrder.size]
-            if (currentDayFromPage != selectedDayIndex) {
-                val targetPos = cycleOrder.indexOf(selectedDayIndex)
-                if (targetPos >= 0) {
-                    val curPos = pagerState.currentPage % cycleOrder.size
-                    val n = cycleOrder.size
-                    val forwardDelta = (targetPos - curPos + n) % n
-                    val backwardDelta = (curPos - targetPos + n) % n
-                    val targetPage = if (forwardDelta <= backwardDelta) {
-                        pagerState.currentPage + forwardDelta
-                    } else {
-                        pagerState.currentPage - backwardDelta
-                    }.coerceIn(0, totalPages - 1)
-                    if (overlaySwipeAnimation) {
-                        pagerState.animateScrollToPage(targetPage)
-                    } else {
-                        pagerState.scrollToPage(targetPage)
-                    }
-                }
-            }
-        }
+        val currentSelectedDayState = rememberUpdatedState(selectedDayIndex)
 
         Box(modifier = Modifier.fillMaxSize()) {
             if (isLoading && currentSchedule == null) {
@@ -673,12 +633,58 @@ fun ScheduleScreen(
                 val activeLessonNum = (currentLessonBell as? BellState.InLesson)?.num
                 val activePairNum = (currentPairBell as? BellState.InLesson)?.num
 
-                HorizontalPager(
-                    state = pagerState,
-                    beyondBoundsPageCount = 1,
-                    key = { page -> "${cycleOrder[page % cycleOrder.size]}_$page" },
-                    modifier = Modifier.fillMaxSize()
-                ) { page ->
+                key(cycleOrder) {
+                    val initialDay = if (isLandscape) 6 else (if (selectedDayIndex in 0..5) selectedDayIndex else lastSingleDayIndex)
+                    val initialPagerPage = remember {
+                        val base = (totalPages / 2) - ((totalPages / 2) % cycleOrder.size)
+                        val idx = cycleOrder.indexOf(initialDay).coerceAtLeast(0)
+                        base + idx
+                    }
+                    val pagerState = rememberPagerState(
+                        initialPage = initialPagerPage,
+                        pageCount = { totalPages }
+                    )
+
+                    LaunchedEffect(pagerState) {
+                        snapshotFlow { pagerState.currentPage }
+                            .distinctUntilChanged()
+                            .collect { page ->
+                                val dayFromPage = cycleOrder[page % cycleOrder.size]
+                                if (dayFromPage != currentSelectedDayState.value) {
+                                    onDaySelected(dayFromPage)
+                                }
+                            }
+                    }
+
+                    LaunchedEffect(selectedDayIndex) {
+                        val currentDayFromPage = cycleOrder[pagerState.currentPage % cycleOrder.size]
+                        if (currentDayFromPage != selectedDayIndex) {
+                            val targetPos = cycleOrder.indexOf(selectedDayIndex)
+                            if (targetPos >= 0) {
+                                val curPos = pagerState.currentPage % cycleOrder.size
+                                val n = cycleOrder.size
+                                val forwardDelta = (targetPos - curPos + n) % n
+                                val backwardDelta = (curPos - targetPos + n) % n
+                                val targetPage = if (forwardDelta <= backwardDelta) {
+                                    pagerState.currentPage + forwardDelta
+                                } else {
+                                    pagerState.currentPage - backwardDelta
+                                }.coerceIn(0, totalPages - 1)
+                                if (overlaySwipeAnimation) {
+                                    pagerState.animateScrollToPage(targetPage)
+                                } else {
+                                    pagerState.scrollToPage(targetPage)
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalPager(
+                        state = pagerState,
+                        beyondBoundsPageCount = 1,
+                        key = { page -> "${cycleOrder[page % cycleOrder.size]}_$page" },
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
                     val dayIdx = cycleOrder[page % cycleOrder.size]
                     if (dayIdx == 6 && isLandscape) {
                         WeekScheduleTable(
@@ -1040,6 +1046,7 @@ fun ScheduleScreen(
                         }
                     }
                     }
+                }
                 }
             }
         }
