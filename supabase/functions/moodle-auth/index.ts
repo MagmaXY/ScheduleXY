@@ -107,9 +107,111 @@ function stripHtml(html: string): string {
     .trim();
 }
 
+const LETTER_TO_NUM: Record<string, string> = {
+  "а": "1", "a": "1",
+  "б": "2", "b": "2",
+  "в": "3", "v": "3",
+  "г": "4", "g": "4",
+  "д": "5", "d": "5",
+  "е": "6", "e": "6",
+};
+
+function normalizeClassCandidate(raw: string, validClasses: Set<string>): string | null {
+  const clean = raw.replace(/\s+/g, "").replace("–", "-").trim();
+  if (!clean) return null;
+
+  // Direct match (e.g. "10-3" or "8а")
+  for (const vc of validClasses) {
+    if (vc.toLowerCase() === clean.toLowerCase()) return vc;
+  }
+
+  // Convert letter class like "10В" -> "10-3"
+  const m = clean.match(/^([5-9]|1[0-1])([а-яА-Яa-zA-Z])$/);
+  if (m) {
+    const grade = m[1];
+    const num = LETTER_TO_NUM[m[2].toLowerCase()];
+    if (num) {
+      const hyphenated = `${grade}-${num}`;
+      if (validClasses.size === 0) return hyphenated;
+      for (const vc of validClasses) {
+        if (vc.toLowerCase() === hyphenated.toLowerCase()) return vc;
+      }
+    }
+  }
+
+  if (validClasses.size === 0 && /^([5-9]|1[0-1])-[1-9]\d?$/.test(clean)) {
+    return clean;
+  }
+  return null;
+}
+
+function extractCourseUrls(myHtml: string, profileHtml: string): string[] {
+  const seen = new Set<string>();
+  const prioritized: string[] = [];
+  const others: string[] = [];
+
+  const linkRegex = /<a[^>]+href="(https?:\/\/lyceum\.nstu\.ru\/sdo\/course\/view\.php\?id=\d+|\/sdo\/course\/view\.php\?id=\d+|course\/view\.php\?id=\d+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  for (const html of [myHtml, profileHtml]) {
+    let m: RegExpExecArray | null;
+    while ((m = linkRegex.exec(html)) !== null) {
+      const rawUrl = m[1].replace(/&amp;/g, "&");
+      const fullUrl = rawUrl.startsWith("http")
+        ? rawUrl
+        : rawUrl.startsWith("/")
+        ? `https://lyceum.nstu.ru${rawUrl}`
+        : `${MOODLE_BASE}/${rawUrl}`;
+      if (seen.has(fullUrl)) continue;
+      seen.add(fullUrl);
+      const label = stripHtml(m[2]).toLowerCase();
+      if (label.includes("информатик") || label.includes("инф")) {
+        prioritized.push(fullUrl);
+      } else {
+        others.push(fullUrl);
+      }
+    }
+  }
+
+  // Also fallback to bare course/view.php?id=... URLs if anchor text didn't match
+  const bareRegex = /course\/view\.php\?id=(\d+)/gi;
+  for (const html of [myHtml, profileHtml]) {
+    let m: RegExpExecArray | null;
+    while ((m = bareRegex.exec(html)) !== null) {
+      const fullUrl = `${MOODLE_BASE}/course/view.php?id=${m[1]}`;
+      if (!seen.has(fullUrl)) {
+        seen.add(fullUrl);
+        others.push(fullUrl);
+      }
+    }
+  }
+
+  return [...prioritized, ...others].slice(0, 6);
+}
+
+function extractGroupFromCourseHtml(courseHtml: string, validClasses: Set<string>): string | null {
+  // 1. Selected option inside group selector (<select ... name="group"> ... <option selected>10В</option>)
+  const selectedOptRegex = /<option[^>]*selected[^>]*>([\s\S]*?)<\/option>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = selectedOptRegex.exec(courseHtml)) !== null) {
+    const text = stripHtml(m[1]);
+    const cls = normalizeClassCandidate(text, validClasses);
+    if (cls) return cls;
+  }
+
+  // 2. "Группа 10В" / "Группа: 10-3" in course text (e.g. completion bar or group badge)
+  const plain = stripHtml(courseHtml);
+  const groupTextRegex = /Группа\s*[:\-]?\s*((?:[5-9]|1[0-1])\s*[-–]?\s*(?:[1-9]\d?|[а-яА-Яa-zA-Z]))/gi;
+  while ((m = groupTextRegex.exec(plain)) !== null) {
+    const cls = normalizeClassCandidate(m[1], validClasses);
+    if (cls) return cls;
+  }
+
+  return null;
+}
+
 function detectClassAndRole(
   profileHtml: string,
   myHtml: string,
+  courseHtmls: string[],
   validClasses: string[]
 ): { className: string | null; appRole: "student" | "teacher"; fullName: string | null; userId: string | null } {
   const userIdMatch =
@@ -121,24 +223,36 @@ function detectClassAndRole(
   const titleMatch = profileHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   const fullName = titleMatch ? stripHtml(titleMatch[1]).slice(0, 80) : null;
 
-  const combinedText = `${stripHtml(profileHtml)} ${stripHtml(myHtml)}`;
+  const allHtml = `${profileHtml} ${myHtml} ${courseHtmls.join(" ")}`;
   const isTeacher =
     /преподавател|учител|педагог|кафедр|редактировать курсы|создать курс|turn editing on|режим редактирования/i.test(
-      profileHtml + " " + myHtml
+      allHtml
     );
 
-  // Count matches of known classes from Lyceum API (normalized)
-  const counts = new Map<string, number>();
   const normalizedValid = new Set(validClasses.map((c) => c.trim()));
 
-  // Match patterns like 10-3, 10–3, 9-1, 8а, 10-3 класс
+  // First priority: explicit group inside courses (e.g. Информатика -> Группа 10В -> 10-3)
+  for (const cHtml of courseHtmls) {
+    const fromCourse = extractGroupFromCourseHtml(cHtml, normalizedValid);
+    if (fromCourse) {
+      return {
+        className: fromCourse,
+        appRole: isTeacher ? "teacher" : "student",
+        fullName,
+        userId,
+      };
+    }
+  }
+
+  // Fallback: scan profile and /my/ text
+  const counts = new Map<string, number>();
   const regex = /\b((?:[5-9]|1[0-1])\s*[-–]\s*[1-9]\d?|(?:[5-9]|1[0-1])[а-яА-Яa-zA-Z])\b/g;
   for (const source of [stripHtml(profileHtml), stripHtml(myHtml)]) {
     let m: RegExpExecArray | null;
     while ((m = regex.exec(source)) !== null) {
-      const candidate = m[1].replace(/\s+/g, "").replace("–", "-");
-      if (normalizedValid.size === 0 || normalizedValid.has(candidate)) {
-        counts.set(candidate, (counts.get(candidate) || 0) + 1);
+      const normalized = normalizeClassCandidate(m[1], normalizedValid);
+      if (normalized) {
+        counts.set(normalized, (counts.get(normalized) || 0) + 1);
       }
     }
   }
@@ -154,7 +268,7 @@ function detectClassAndRole(
 
   return {
     className: bestClass,
-    appRole: isTeacher && !bestClass ? "teacher" : (isTeacher ? "teacher" : "student"),
+    appRole: isTeacher ? "teacher" : "student",
     fullName,
     userId,
   };
@@ -228,9 +342,29 @@ serve(async (req: Request) => {
       }
     }
 
+    // Fetch prioritized courses (e.g. Информатика) to read the user's group (e.g. 10В -> 10-3)
+    const courseUrls = extractCourseUrls(myHtml, profileHtml);
+    const courseHtmls: string[] = [];
+    for (const cUrl of courseUrls) {
+      try {
+        const cRes = await fetchWithCookies(cUrl, cookies);
+        if (cRes.ok) {
+          const cHtml = await cRes.text();
+          courseHtmls.push(cHtml);
+          // Stop early if we already found a valid group in this course
+          if (extractGroupFromCourseHtml(cHtml, new Set(validClasses.map((c) => c.trim())))) {
+            break;
+          }
+        }
+      } catch {
+        // ignore individual course fetch failures
+      }
+    }
+
     const { className, appRole, fullName, userId } = detectClassAndRole(
       profileHtml,
       myHtml,
+      courseHtmls,
       validClasses
     );
 
