@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 
 const MOODLE_BASE = "https://lyceum.nstu.ru/sdo";
 const LYCEUM_CLASSES_API = "https://lyceum.nstu.ru/info/api/schedule/classes";
+const LYCEUM_TEACHERS_API = "https://lyceum.nstu.ru/info/api/schedule/teachers";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -208,11 +209,28 @@ function extractGroupFromCourseHtml(courseHtml: string, validClasses: Set<string
   return null;
 }
 
+function isNameInTeachersList(fullName: string | null, validTeachers: string[]): boolean {
+  if (!fullName || validTeachers.length === 0) return false;
+  const parts = fullName.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return false;
+  const surname = parts[0];
+  const firstInitial = parts[1]?.[0] || "";
+  return validTeachers.some((t) => {
+    const tl = t.toLowerCase().trim();
+    if (tl === fullName.toLowerCase().trim()) return true;
+    if (surname.length >= 3 && tl.startsWith(surname + " ")) {
+      return !firstInitial || tl.includes(` ${firstInitial}`);
+    }
+    return false;
+  });
+}
+
 function detectClassAndRole(
   profileHtml: string,
   myHtml: string,
   courseHtmls: string[],
-  validClasses: string[]
+  validClasses: string[],
+  validTeachers: string[]
 ): { className: string | null; appRole: "student" | "teacher"; fullName: string | null; userId: string | null } {
   const userIdMatch =
     profileHtml.match(/user\/profile\.php\?id=(\d+)/i) ||
@@ -224,10 +242,11 @@ function detectClassAndRole(
   const fullName = titleMatch ? stripHtml(titleMatch[1]).slice(0, 80) : null;
 
   const allHtml = `${profileHtml} ${myHtml} ${courseHtmls.join(" ")}`;
-  const isTeacher =
-    /преподавател|учител|педагог|кафедр|редактировать курсы|создать курс|turn editing on|режим редактирования/i.test(
+  const hasMoodleEditingUi =
+    /name="setmode"|editmode-switch|Включить редактирование|Завершить редактирование|Turn editing on|Режим редактирования/i.test(
       allHtml
     );
+  const isTeacher = hasMoodleEditingUi || isNameInTeachersList(fullName, validTeachers);
 
   const normalizedValid = new Set(validClasses.map((c) => c.trim()));
 
@@ -322,10 +341,11 @@ serve(async (req: Request) => {
     }
 
     // 3. Fetch profile & dashboard + valid classes list in parallel
-    const [profileRes, myRes, classesRes] = await Promise.all([
+    const [profileRes, myRes, classesRes, teachersRes] = await Promise.all([
       fetchWithCookies(`${MOODLE_BASE}/user/profile.php`, cookies),
       fetchWithCookies(`${MOODLE_BASE}/my/`, cookies),
       fetch(LYCEUM_CLASSES_API).catch(() => null),
+      fetch(LYCEUM_TEACHERS_API).catch(() => null),
     ]);
 
     const profileHtml = await profileRes.text();
@@ -336,6 +356,17 @@ serve(async (req: Request) => {
         const clsJson = await classesRes.json();
         if (Array.isArray(clsJson)) {
           validClasses = clsJson.map((x: { name?: string }) => x.name || "").filter(Boolean);
+        }
+      } catch {
+        // ignore
+      }
+    }
+    let validTeachers: string[] = [];
+    if (teachersRes && teachersRes.ok) {
+      try {
+        const tJson = await teachersRes.json();
+        if (Array.isArray(tJson)) {
+          validTeachers = tJson.map((x: { name?: string }) => x.name || "").filter(Boolean);
         }
       } catch {
         // ignore
@@ -365,7 +396,8 @@ serve(async (req: Request) => {
       profileHtml,
       myHtml,
       courseHtmls,
-      validClasses
+      validClasses,
+      validTeachers
     );
 
     if (!className && appRole !== "teacher") {
