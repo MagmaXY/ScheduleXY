@@ -10,7 +10,83 @@ export const SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdycHNvbGl0a2hxemRtcnN3bWZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMDU2MjEsImV4cCI6MjExMTg4MTYyMX0.CAoi2I_OeOwEVzKggI1rm9TIYZkDitiDXF1-JhsRbQo';
 
 const IMPORTED_IDS_KEY = 'lyceum_imported_shared_ids';
+const MOODLE_SESSION_KEY = 'lyceum_moodle_session';
 const TTL_MS = 21 * 24 * 60 * 60 * 1000; // 3 weeks
+
+export interface MoodleSession {
+  token: string;
+  class_name: string;
+  app_role: 'student' | 'teacher';
+  full_name: string;
+  expires_at: number;
+}
+
+export function getMoodleSession(): MoodleSession | null {
+  try {
+    const raw = localStorage.getItem(MOODLE_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as MoodleSession;
+    if (!parsed?.token || !parsed?.expires_at || parsed.expires_at <= Date.now()) {
+      localStorage.removeItem(MOODLE_SESSION_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function isMoodleAuthenticated(): boolean {
+  return Boolean(getMoodleSession());
+}
+
+export function canShareToClass(targetClass: string): boolean {
+  const session = getMoodleSession();
+  if (!session) return false;
+  if (session.app_role === 'teacher') return true;
+  return Boolean(
+    session.class_name &&
+      session.class_name.toLowerCase() === targetClass.trim().toLowerCase()
+  );
+}
+
+export function logoutMoodle(): void {
+  localStorage.removeItem(MOODLE_SESSION_KEY);
+}
+
+export async function loginWithMoodle(
+  username: string,
+  password: string
+): Promise<MoodleSession> {
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase не настроен');
+  }
+  const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const res = await fetch(`${baseUrl}/functions/v1/moodle-auth`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ username: username.trim(), password }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.token) {
+    throw new Error(data?.error || `Ошибка входа в СДО (HTTP ${res.status})`);
+  }
+
+  const session: MoodleSession = {
+    token: data.token,
+    class_name: data.class_name || '',
+    app_role: data.app_role === 'teacher' ? 'teacher' : 'student',
+    full_name: data.full_name || username.trim(),
+    expires_at: data.expires_at || Date.now() + 30 * 24 * 60 * 60 * 1000,
+  };
+  localStorage.setItem(MOODLE_SESSION_KEY, JSON.stringify(session));
+  return session;
+}
 
 export function isSupabaseConfigured(): boolean {
   return (
@@ -72,6 +148,13 @@ export async function shareNoteWithClass(note: ScheduleNote): Promise<void> {
   if (!yandexSyncService.isAuthorized()) {
     throw new Error('Поделиться можно только при включённой синхронизации с Яндекс.Диском');
   }
+  const moodleSession = getMoodleSession();
+  if (!moodleSession) {
+    throw new Error('Войдите через СДО (Moodle), чтобы отправлять записи классу');
+  }
+  if (!canShareToClass(note.targetName)) {
+    throw new Error(`Вы можете делиться ДЗ только со своим классом (${moodleSession.class_name || 'не определён'})`);
+  }
 
   const { note: preparedNote, publicUrls } = await yandexSyncService.prepareNoteForClassShare(note);
   const yandexState = yandexSyncService.getState();
@@ -96,7 +179,7 @@ export async function shareNoteWithClass(note: ScheduleNote): Promise<void> {
     lesson_num: preparedNote.lessonNum ?? null,
     text: preparedNote.text,
     attachments: sharedAttachments,
-    author_name: yandexState.username || null,
+    author_name: yandexState.username || moodleSession.full_name || null,
     expires_at: new Date(Date.now() + TTL_MS).toISOString(),
   };
 
@@ -107,7 +190,7 @@ export async function shareNoteWithClass(note: ScheduleNote): Promise<void> {
       method: 'POST',
       headers: {
         apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        Authorization: `Bearer ${moodleSession.token}`,
         'Content-Type': 'application/json',
         Prefer: 'resolution=merge-duplicates,return=minimal',
       },

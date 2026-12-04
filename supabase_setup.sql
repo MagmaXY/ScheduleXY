@@ -29,26 +29,40 @@ GRANT SELECT, INSERT, UPDATE ON public.shared_notes TO anon, authenticated;
 ALTER TABLE public.shared_notes ENABLE ROW LEVEL SECURITY;
 
 -- Allow anyone with the anon key to read non-expired notes
+DROP POLICY IF EXISTS "Allow public read non-expired" ON public.shared_notes;
 CREATE POLICY "Allow public read non-expired"
   ON public.shared_notes
   FOR SELECT
   TO anon, authenticated
   USING (expires_at > now());
 
--- Allow anyone with the anon key to insert/upsert notes
-CREATE POLICY "Allow public insert"
+-- Allow authenticated Moodle users to insert ONLY for their own class (or teachers for any class)
+DROP POLICY IF EXISTS "Allow public insert" ON public.shared_notes;
+DROP POLICY IF EXISTS "Allow moodle class insert" ON public.shared_notes;
+CREATE POLICY "Allow moodle class insert"
   ON public.shared_notes
   FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (true);
+  TO authenticated
+  WITH CHECK (
+    (auth.jwt() ->> 'app_role') = 'teacher'
+    OR (auth.jwt() ->> 'class_name') = class_name
+  );
 
--- Allow upsert (UPDATE on conflict)
-CREATE POLICY "Allow public update"
+-- Allow upsert (UPDATE on conflict) ONLY for their own class (or teachers for any class)
+DROP POLICY IF EXISTS "Allow public update" ON public.shared_notes;
+DROP POLICY IF EXISTS "Allow moodle class update" ON public.shared_notes;
+CREATE POLICY "Allow moodle class update"
   ON public.shared_notes
   FOR UPDATE
-  TO anon, authenticated
-  USING (true)
-  WITH CHECK (true);
+  TO authenticated
+  USING (
+    (auth.jwt() ->> 'app_role') = 'teacher'
+    OR (auth.jwt() ->> 'class_name') = class_name
+  )
+  WITH CHECK (
+    (auth.jwt() ->> 'app_role') = 'teacher'
+    OR (auth.jwt() ->> 'class_name') = class_name
+  );
 
 -- 3. Automatic cleanup of expired notes (3 weeks)
 -- Option A: Trigger that cleans expired rows on every new insert (works without pg_cron)

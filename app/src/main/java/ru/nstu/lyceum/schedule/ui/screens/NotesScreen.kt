@@ -90,6 +90,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -153,6 +154,9 @@ fun NotesScreen(
     var incomingSharedNotes by remember { mutableStateOf<List<SharedClassNoteDto>?>(null) }
     var isImportingShared by remember { mutableStateOf(false) }
     var sharingNoteId by remember { mutableStateOf<String?>(null) }
+    var pendingShareNote by remember { mutableStateOf<ScheduleNote?>(null) }
+    var showMoodleLoginDialog by remember { mutableStateOf(false) }
+    var isMoodleLoggingIn by remember { mutableStateOf(false) }
 
     val todayIso = remember { NotesTimeHelper.getTodayIso() }
 
@@ -806,14 +810,22 @@ fun NotesScreen(
                                     isSharing = sharingNoteId == note.id,
                                     onShareWithClass = {
                                         if (sharingNoteId == null && classShareRepository != null) {
-                                            sharingNoteId = note.id
-                                            screenScope.launch {
-                                                val res = classShareRepository.shareNoteWithClass(note)
-                                                sharingNoteId = null
-                                                res.onSuccess {
-                                                    Toast.makeText(context, "Опубликовано для ${note.targetName} на 3 недели", Toast.LENGTH_SHORT).show()
-                                                }.onFailure { err ->
-                                                    Toast.makeText(context, err.message ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
+                                            if (!classShareRepository.isMoodleAuthenticated()) {
+                                                pendingShareNote = note
+                                                showMoodleLoginDialog = true
+                                            } else if (!classShareRepository.canShareToClass(note.targetName)) {
+                                                val locked = classShareRepository.getMoodleClassName() ?: "не определён"
+                                                Toast.makeText(context, "Вы можете делиться только со своим классом ($locked)", Toast.LENGTH_LONG).show()
+                                            } else {
+                                                sharingNoteId = note.id
+                                                screenScope.launch {
+                                                    val res = classShareRepository.shareNoteWithClass(note)
+                                                    sharingNoteId = null
+                                                    res.onSuccess {
+                                                        Toast.makeText(context, "Опубликовано для ${note.targetName} на 3 недели", Toast.LENGTH_SHORT).show()
+                                                    }.onFailure { err ->
+                                                        Toast.makeText(context, err.message ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
+                                                    }
                                                 }
                                             }
                                         }
@@ -961,6 +973,114 @@ fun NotesScreen(
             }
         )
     }
+
+    if (showMoodleLoginDialog && classShareRepository != null) {
+        MoodleLoginDialog(
+            isLoading = isMoodleLoggingIn,
+            onLogin = { username, password ->
+                isMoodleLoggingIn = true
+                screenScope.launch {
+                    val res = classShareRepository.loginWithMoodle(username, password)
+                    isMoodleLoggingIn = false
+                    res.onSuccess { auth ->
+                        showMoodleLoginDialog = false
+                        val roleLabel = if (auth.appRole == "teacher") "Учитель" else "Класс ${auth.className}"
+                        Toast.makeText(context, "СДО подключено: $roleLabel", Toast.LENGTH_SHORT).show()
+                        val noteToShare = pendingShareNote
+                        pendingShareNote = null
+                        if (noteToShare != null && classShareRepository.canShareToClass(noteToShare.targetName)) {
+                            sharingNoteId = noteToShare.id
+                            val shareRes = classShareRepository.shareNoteWithClass(noteToShare)
+                            sharingNoteId = null
+                            shareRes.onSuccess {
+                                Toast.makeText(context, "Опубликовано для ${noteToShare.targetName} на 3 недели", Toast.LENGTH_SHORT).show()
+                            }.onFailure { err ->
+                                Toast.makeText(context, err.message ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }.onFailure { err ->
+                        Toast.makeText(context, err.message ?: "Ошибка входа в СДО", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onDismiss = {
+                if (!isMoodleLoggingIn) {
+                    showMoodleLoginDialog = false
+                    pendingShareNote = null
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MoodleLoginDialog(
+    isLoading: Boolean,
+    onLogin: (String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    val colorScheme = MaterialTheme.colorScheme
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Подтверждение через СДО (Moodle)",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Войдите под учётной записью СДО лицея (lyceum.nstu.ru/sdo), чтобы закрепить ваш класс и делиться ДЗ.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text("Логин СДО") },
+                    singleLine = true,
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Пароль СДО") },
+                    singleLine = true,
+                    enabled = !isLoading,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onLogin(username, password) },
+                enabled = !isLoading && username.isNotBlank() && password.isNotBlank()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Вход...")
+                } else {
+                    Text("Войти")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isLoading) {
+                Text("Отмена")
+            }
+        }
+    )
 }
 
 @Composable

@@ -14,6 +14,10 @@ import {
   fetchNewNotesForClass,
   importSharedNotes,
   SharedClassNoteDto,
+  isMoodleAuthenticated,
+  canShareToClass,
+  getMoodleSession,
+  loginWithMoodle,
 } from '../services/classShareService';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { toLocalDateIso } from '../utils/dateUtils';
@@ -55,6 +59,11 @@ export const NotesPage: React.FC = () => {
   const [incomingSharedNotes, setIncomingSharedNotes] = useState<SharedClassNoteDto[] | null>(null);
   const [selectedSharedIds, setSelectedSharedIds] = useState<Set<string>>(new Set());
   const [isImportingShared, setIsImportingShared] = useState(false);
+  const [pendingShareNote, setPendingShareNote] = useState<ScheduleNote | null>(null);
+  const [showMoodleModal, setShowMoodleModal] = useState(false);
+  const [moodleUsername, setMoodleUsername] = useState('');
+  const [moodlePassword, setMoodlePassword] = useState('');
+  const [isMoodleLoggingIn, setIsMoodleLoggingIn] = useState(false);
 
   useEffect(() => {
     return yandexSyncService.subscribe(() => {
@@ -500,6 +509,16 @@ export const NotesPage: React.FC = () => {
                           type="button"
                           disabled={sharingNoteId === note.id}
                           onClick={async () => {
+                            if (!isMoodleAuthenticated()) {
+                              setPendingShareNote(note);
+                              setShowMoodleModal(true);
+                              return;
+                            }
+                            if (!canShareToClass(note.targetName)) {
+                              const session = getMoodleSession();
+                              alert(`Вы можете делиться ДЗ только со своим классом (${session?.class_name || 'не определён'})`);
+                              return;
+                            }
                             setSharingNoteId(note.id);
                             try {
                               await shareNoteWithClass(note);
@@ -688,6 +707,103 @@ export const NotesPage: React.FC = () => {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Moodle Auth Modal */}
+      {showMoodleModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => {
+            if (!isMoodleLoggingIn) {
+              setShowMoodleModal(false);
+              setPendingShareNote(null);
+            }
+          }}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!moodleUsername.trim() || !moodlePassword) return;
+              setIsMoodleLoggingIn(true);
+              try {
+                const session = await loginWithMoodle(moodleUsername, moodlePassword);
+                setShowMoodleModal(false);
+                setMoodlePassword('');
+                const roleLabel =
+                  session.app_role === 'teacher' ? 'Учитель' : `Класс ${session.class_name}`;
+                alert(`СДО подключено: ${roleLabel}`);
+                const noteToShare = pendingShareNote;
+                setPendingShareNote(null);
+                if (noteToShare && canShareToClass(noteToShare.targetName)) {
+                  setSharingNoteId(noteToShare.id);
+                  try {
+                    await shareNoteWithClass(noteToShare);
+                    alert(`Опубликовано для ${noteToShare.targetName} на 3 недели`);
+                  } finally {
+                    setSharingNoteId(null);
+                  }
+                }
+              } catch (err: any) {
+                alert(err?.message || 'Ошибка входа в СДО');
+              } finally {
+                setIsMoodleLoggingIn(false);
+              }
+            }}
+            className="w-full max-w-sm rounded-2xl bg-[var(--md-surface)] border border-[var(--md-border-light)] shadow-2xl p-4 space-y-3"
+          >
+            <div>
+              <h3 className="text-base font-bold text-[var(--md-text-primary)]">
+                Подтверждение через СДО (Moodle)
+              </h3>
+              <p className="text-xs text-[var(--md-text-muted)] mt-1">
+                Войдите под учётной записью СДО лицея (lyceum.nstu.ru/sdo), чтобы закрепить ваш класс и делиться ДЗ.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <input
+                type="text"
+                value={moodleUsername}
+                onChange={(e) => setMoodleUsername(e.target.value)}
+                placeholder="Логин СДО"
+                disabled={isMoodleLoggingIn}
+                required
+                className="w-full h-9 px-3 rounded-xl bg-[var(--md-surface-variant)]/50 border border-[var(--md-border-light)] text-xs text-[var(--md-text-primary)] outline-none focus:border-[var(--nika-subject)]"
+              />
+              <input
+                type="password"
+                value={moodlePassword}
+                onChange={(e) => setMoodlePassword(e.target.value)}
+                placeholder="Пароль СДО"
+                disabled={isMoodleLoggingIn}
+                required
+                className="w-full h-9 px-3 rounded-xl bg-[var(--md-surface-variant)]/50 border border-[var(--md-border-light)] text-xs text-[var(--md-text-primary)] outline-none focus:border-[var(--nika-subject)]"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isMoodleLoggingIn}
+                onClick={() => {
+                  setShowMoodleModal(false);
+                  setPendingShareNote(null);
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]"
+              >
+                Отмена
+              </button>
+              <button
+                type="submit"
+                disabled={isMoodleLoggingIn || !moodleUsername.trim() || !moodlePassword}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--nika-subject)] text-white disabled:opacity-50"
+              >
+                {isMoodleLoggingIn ? 'Вход...' : 'Войти'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

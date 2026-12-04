@@ -17,6 +17,7 @@ import ru.nstu.lyceum.schedule.data.local.NoteType
 import ru.nstu.lyceum.schedule.data.local.NotesRepository
 import ru.nstu.lyceum.schedule.data.local.ScheduleNote
 import ru.nstu.lyceum.schedule.data.local.SlotType
+import ru.nstu.lyceum.schedule.data.repository.PreferencesRepository
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -64,8 +65,18 @@ data class SharedClassNoteDto(
     @SerializedName("expires_at") val expiresAt: String? = null
 )
 
+data class MoodleAuthResponseDto(
+    val token: String? = null,
+    @SerializedName("class_name") val className: String? = null,
+    @SerializedName("app_role") val appRole: String? = null,
+    @SerializedName("full_name") val fullName: String? = null,
+    @SerializedName("expires_at") val expiresAt: Long? = null,
+    val error: String? = null
+)
+
 class ClassShareRepository(
     private val context: Context,
+    private val preferencesRepository: PreferencesRepository,
     private val notesRepository: NotesRepository,
     private val yandexSyncService: YandexDiskSyncService
 ) {
@@ -118,6 +129,70 @@ class ClassShareRepository(
         prefs.edit().putStringSet(KEY_IMPORTED_IDS, trimmed).apply()
     }
 
+    fun isMoodleAuthenticated(): Boolean {
+        val jwt = preferencesRepository.moodleJwt
+        val exp = preferencesRepository.moodleExpiresAt
+        return !jwt.isNullOrBlank() && exp > System.currentTimeMillis()
+    }
+
+    fun getMoodleClassName(): String? = preferencesRepository.moodleClassName
+
+    fun getMoodleRole(): String? = preferencesRepository.moodleRole
+
+    fun getMoodleFullName(): String? = preferencesRepository.moodleFullName
+
+    fun canShareToClass(targetClass: String): Boolean {
+        if (!isMoodleAuthenticated()) return false
+        if (preferencesRepository.moodleRole == "teacher") return true
+        val lockedClass = preferencesRepository.moodleClassName
+        return !lockedClass.isNullOrBlank() && lockedClass.equals(targetClass.trim(), ignoreCase = true)
+    }
+
+    fun logoutMoodle() {
+        preferencesRepository.clearMoodleSession()
+    }
+
+    suspend fun loginWithMoodle(username: String, password: String): Result<MoodleAuthResponseDto> =
+        withContext(Dispatchers.IO) {
+            if (!SupabaseConfig.isConfigured()) {
+                return@withContext Result.failure(IllegalStateException("Supabase не настроен"))
+            }
+            val baseUrl = SupabaseConfig.SUPABASE_URL.trimEnd('/')
+            val url = "$baseUrl/functions/v1/moodle-auth"
+            val bodyJson = gson.toJson(mapOf("username" to username.trim(), "password" to password))
+            try {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
+                    .header("Authorization", "Bearer ${SupabaseConfig.SUPABASE_ANON_KEY}")
+                    .header("Content-Type", "application/json")
+                    .post(bodyJson.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+
+                executeWithRetry(request).use { res ->
+                    val raw = res.body?.string() ?: ""
+                    val dto = try {
+                        gson.fromJson(raw, MoodleAuthResponseDto::class.java)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (!res.isSuccessful || dto?.token.isNullOrBlank()) {
+                        val msg = dto?.error ?: "Ошибка входа в СДО (HTTP ${res.code})"
+                        return@withContext Result.failure(IllegalStateException(msg))
+                    }
+                    preferencesRepository.moodleJwt = dto!!.token
+                    preferencesRepository.moodleClassName = dto.className
+                    preferencesRepository.moodleRole = dto.appRole ?: "student"
+                    preferencesRepository.moodleFullName = dto.fullName
+                    preferencesRepository.moodleExpiresAt = dto.expiresAt
+                        ?: (System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000)
+                    Result.success(dto)
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
     suspend fun shareNoteWithClass(note: ScheduleNote): Result<Unit> = withContext(Dispatchers.IO) {
         if (!SupabaseConfig.isConfigured()) {
             return@withContext Result.failure(
@@ -127,6 +202,17 @@ class ClassShareRepository(
         if (!yandexSyncService.isAuthorized()) {
             return@withContext Result.failure(
                 IllegalStateException("Поделиться можно только при включённой синхронизации с Яндекс.Диском")
+            )
+        }
+        if (!isMoodleAuthenticated()) {
+            return@withContext Result.failure(
+                IllegalStateException("Войдите через СДО (Moodle), чтобы отправлять записи классу")
+            )
+        }
+        if (!canShareToClass(note.targetName)) {
+            val locked = preferencesRepository.moodleClassName ?: "не определён"
+            return@withContext Result.failure(
+                IllegalStateException("Вы можете делиться ДЗ только со своим классом ($locked)")
             )
         }
 
@@ -166,19 +252,20 @@ class ClassShareRepository(
             "lesson_num" to preparedNote.lessonNum,
             "text" to preparedNote.text,
             "attachments" to sharedAttachments,
-            "author_name" to yandexSyncService.getUserDisplayName(),
+            "author_name" to (yandexSyncService.getUserDisplayName() ?: preferencesRepository.moodleFullName),
             "expires_at" to isoUtc(now + TTL_MILLIS)
         )
 
         val baseUrl = SupabaseConfig.SUPABASE_URL.trimEnd('/')
         val url = "$baseUrl/rest/v1/shared_notes?on_conflict=class_name,source_note_id"
         val bodyJson = gson.toJson(payload)
+        val moodleJwt = preferencesRepository.moodleJwt!!
 
         try {
             val request = Request.Builder()
                 .url(url)
                 .header("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
-                .header("Authorization", "Bearer ${SupabaseConfig.SUPABASE_ANON_KEY}")
+                .header("Authorization", "Bearer $moodleJwt")
                 .header("Content-Type", "application/json")
                 .header("Prefer", "resolution=merge-duplicates,return=minimal")
                 .post(bodyJson.toRequestBody("application/json; charset=utf-8".toMediaType()))

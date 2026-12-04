@@ -99,6 +99,36 @@ class PreferencesRepository(context: Context) {
         get() = prefs.getBoolean(KEY_ONGOING_STATUS_NOTIFICATION, false)
         set(value) = prefs.edit().putBoolean(KEY_ONGOING_STATUS_NOTIFICATION, value).apply()
 
+    var moodleJwt: String?
+        get() = prefs.getString(KEY_MOODLE_JWT, null)
+        set(value) = prefs.edit().putString(KEY_MOODLE_JWT, value).apply()
+
+    var moodleClassName: String?
+        get() = prefs.getString(KEY_MOODLE_CLASS, null)
+        set(value) = prefs.edit().putString(KEY_MOODLE_CLASS, value).apply()
+
+    var moodleRole: String?
+        get() = prefs.getString(KEY_MOODLE_ROLE, null)
+        set(value) = prefs.edit().putString(KEY_MOODLE_ROLE, value).apply()
+
+    var moodleFullName: String?
+        get() = prefs.getString(KEY_MOODLE_FULL_NAME, null)
+        set(value) = prefs.edit().putString(KEY_MOODLE_FULL_NAME, value).apply()
+
+    var moodleExpiresAt: Long
+        get() = prefs.getLong(KEY_MOODLE_EXPIRES_AT, 0L)
+        set(value) = prefs.edit().putLong(KEY_MOODLE_EXPIRES_AT, value).apply()
+
+    fun clearMoodleSession() {
+        prefs.edit()
+            .remove(KEY_MOODLE_JWT)
+            .remove(KEY_MOODLE_CLASS)
+            .remove(KEY_MOODLE_ROLE)
+            .remove(KEY_MOODLE_FULL_NAME)
+            .remove(KEY_MOODLE_EXPIRES_AT)
+            .apply()
+    }
+
     fun isMiddleSchoolClass(className: String?): Boolean {
         if (className.isNullOrBlank()) return false
         return Regex("^[5-7][а-яА-Яa-zA-Z].*").matches(className.trim())
@@ -204,5 +234,11 @@ class PreferencesRepository(context: Context) {
         private const val KEY_LAST_UPDATE_CHECK_TIME = "last_update_check_time"
         private const val KEY_DISMISSED_UPDATE_HASH = "dismissed_update_hash"
         private const val KEY_CACHED_AVAILABLE_RELEASE = "cached_available_release"
+
+        private const val KEY_MOODLE_JWT = "moodle_jwt"
+        private const val KEY_MOODLE_CLASS = "moodle_class_name"
+        private const val KEY_MOODLE_ROLE = "moodle_app_role"
+        private const val KEY_MOODLE_FULL_NAME = "moodle_full_name"
+        private const val KEY_MOODLE_EXPIRES_AT = "moodle_expires_at"
     }
 }
