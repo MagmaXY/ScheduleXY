@@ -259,10 +259,6 @@ class ScheduleRepository(
                 response = enrichTeacherScheduleWithGroupLabels(name, week, response)
             }
 
-            if (week == 0 && type == PreferencesRepository.TYPE_TEACHER) {
-                response = enrichWithCombinedClasses(type, name, response)
-            }
-
             response = normalizeScheduleWeekStart(response, week)
 
             cache.saveSchedule(type, name, week, response)
@@ -395,10 +391,6 @@ class ScheduleRepository(
             }
             if (type == PreferencesRepository.TYPE_TEACHER) {
                 response = enrichTeacherScheduleWithGroupLabels(name, week, response)
-            }
-
-            if (week == 0 && type == PreferencesRepository.TYPE_TEACHER) {
-                response = enrichWithCombinedClasses(type, name, response)
             }
             response = normalizeScheduleWeekStart(response, week)
             cache.saveSchedule(type, name, week, response)

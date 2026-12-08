@@ -5,6 +5,7 @@ import {
   BookOpen,
   DoorOpen,
   Archive,
+  Menu,
 } from 'lucide-react';
 
 export type TabKey = 'schedule' | 'calendar' | 'notes' | 'freerooms' | 'archive';
@@ -57,12 +58,28 @@ export const NavigationBar: React.FC<Props> = ({ currentTab, onSelectTab }) => {
 };
 
 export const NavigationRail: React.FC<Props> = ({ currentTab, onSelectTab }) => {
+  const [expanded, setExpanded] = React.useState(false);
+
   return (
     <aside
-      className="hidden lg:flex flex-col items-center w-20 bg-[var(--md-surface)] border-r border-[var(--md-border-light)] pb-10 gap-6 shrink-0 transition-colors"
-      style={{ paddingTop: 'max(1.75rem, var(--safe-area-top))' }}
+      className={`hidden lg:flex flex-col ${
+        expanded ? 'w-52 items-stretch px-3' : 'w-20 items-center'
+      } bg-[var(--md-surface)] border-r border-[var(--md-border-light)] pb-10 shrink-0 transition-all duration-200`}
+      style={{ paddingTop: 'max(0.625rem, var(--safe-area-top))' }}
     >
-      <div className="flex flex-col items-center gap-4 w-full pt-1">
+      {/* Top Menu Toggle aligned horizontally with Header logo */}
+      <div className={`flex items-center h-[42px] mb-4 ${expanded ? 'px-1' : 'justify-center'}`}>
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          title={expanded ? 'Свернуть меню' : 'Развернуть меню'}
+          className="w-11 h-11 rounded-2xl flex items-center justify-center text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 transition-colors"
+        >
+          <Menu className="w-5.5 h-5.5" />
+        </button>
+      </div>
+
+      <div className={`flex flex-col gap-3 w-full ${expanded ? 'items-stretch' : 'items-center'}`}>
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const isSelected = currentTab === tab.key;
@@ -72,13 +89,18 @@ export const NavigationRail: React.FC<Props> = ({ currentTab, onSelectTab }) => 
               key={tab.key}
               onClick={() => onSelectTab(tab.key)}
               title={tab.label}
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${
+              className={`${
+                expanded ? 'w-full px-3.5 justify-start gap-3' : 'w-12 justify-center'
+              } h-12 rounded-2xl flex items-center transition-all ${
                 isSelected
-                  ? 'bg-[var(--md-surface-variant)] text-[var(--nika-subject)] font-semibold shadow-sm scale-105'
+                  ? 'bg-[var(--md-surface-variant)] text-[var(--nika-subject)] font-semibold shadow-sm'
                   : 'text-[var(--md-text-muted)] hover:text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]/50'
               }`}
             >
-              <Icon className="w-5.5 h-5.5" />
+              <Icon className="w-5.5 h-5.5 shrink-0" />
+              {expanded && (
+                <span className="text-sm whitespace-nowrap truncate">{tab.label}</span>
+              )}
             </button>
           );
         })}

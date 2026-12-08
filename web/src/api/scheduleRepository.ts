@@ -117,7 +117,7 @@ export const scheduleRepository = {
       }
 
       res = normalizeScheduleWeekStart(res, week);
-      if (week === 0 && type === 'teacher') {
+      if (false && week === 0 && type === 'teacher') {
         const allClassScheds = await cacheManager.getAllCachedClassSchedules(0);
         if (allClassScheds.length > 0) {
           const norm = (v?: string | null) =>

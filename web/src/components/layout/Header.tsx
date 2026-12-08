@@ -4,6 +4,7 @@ import {
   Moon,
   Settings,
   Info,
+  RefreshCw,
 } from 'lucide-react';
 import { RealtimeState } from '../../hooks/useRealtimeSync';
 import { getBellDisplayText } from '../../domain/bellSchedule';
@@ -20,6 +21,7 @@ interface Props {
 export const Header: React.FC<Props> = ({
   realtimeState,
   isLoading,
+  onRefresh,
   onOpenSettings,
   onOpenInfo,
 }) => {
@@ -115,8 +117,17 @@ export const Header: React.FC<Props> = ({
             </h1>
           </div>
 
-          {/* Right: Action Buttons (Info, Theme, Settings) - Refresh button removed per request */}
+          {/* Right: Action Buttons (Desktop Refresh, Info, Theme, Settings) */}
           <div className="flex items-center">
+            <button
+              onClick={onRefresh}
+              disabled={isLoading}
+              className="hidden lg:flex w-9 h-9 items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] active:bg-[var(--md-surface-variant)] transition-all disabled:opacity-50"
+              title="Обновить"
+            >
+              <RefreshCw className={`w-4.5 h-4.5 ${isLoading ? 'animate-spin' : ''}`} />
+            </button>
+
             <button
               onClick={onOpenInfo}
               className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] active:bg-[var(--md-surface-variant)] transition-all"

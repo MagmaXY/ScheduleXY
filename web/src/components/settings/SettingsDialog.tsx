@@ -436,52 +436,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
             <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2">
               Резервное копирование заметок
             </h4>
-            <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50">
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const todayIso = new Date().toISOString().split('T')[0];
-                    const json = exportNotesJson();
-                    const blob = new Blob([json], { type: 'application/json' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `schedulexy-notes-${todayIso}.json`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                  }}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[var(--md-surface)] border border-[var(--md-border)] rounded-xl text-xs font-bold text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]"
-                >
-                  <FileDown className="w-3.5 h-3.5" />
-                  <span>Экспорт</span>
-                </button>
-                <label className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[var(--md-surface)] border border-[var(--md-border)] rounded-xl text-xs font-bold text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] cursor-pointer">
-                  <FileUp className="w-3.5 h-3.5" />
-                  <span>Импорт</span>
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = async (event) => {
-                        const text = event.target?.result as string;
-                        const count = await importNotesJson(text);
-                        if (count >= 0) {
-                          alert(`Успешно импортировано записей: ${count}`);
-                        } else {
-                          alert('Ошибка формата файла');
-                        }
-                      };
-                      reader.readAsText(file);
-                    }}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            </div>
+            <div className="hidden" />
           </div>
 
           {/* Section: Notifications */}
