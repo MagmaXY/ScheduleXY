@@ -1,5 +1,8 @@
 package ru.nstu.lyceum.schedule.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -769,7 +772,9 @@ class MainActivity : ComponentActivity() {
                             onToggleTheme = {
                                 isDarkMode = !isDarkMode
                                 prefs.isDarkMode = isDarkMode
-                                ScheduleWidgetProvider.notifyWidgetUpdate(this@MainActivity)
+                                java.util.concurrent.Executors.newSingleThreadExecutor().execute {
+                                    ScheduleWidgetProvider.notifyWidgetUpdate(this@MainActivity)
+                                }
                             },
                             onSettingsClick = { showSettingsDialog = true },
                             onInfoClick = { showInfoBottomSheet = true },
@@ -803,38 +808,34 @@ class MainActivity : ComponentActivity() {
                                     items.forEach { (index, title, icon) ->
                                         val selected = currentTab == index
                                         val iconTint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                        NavigationBarItem(
-                                            selected = selected,
-                                            onClick = { currentTab = index },
-                                            icon = {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(width = 46.dp, height = 42.dp)
-                                                        .then(
-                                                            if (selected) {
-                                                                Modifier.background(
-                                                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                                                                    RoundedCornerShape(14.dp)
-                                                                )
-                                                            } else Modifier
-                                                        ),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Icon(
-                                                        imageVector = icon,
-                                                        contentDescription = title,
-                                                        tint = iconTint
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight(),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(width = 46.dp, height = 42.dp)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .then(
+                                                        if (selected) {
+                                                            Modifier.background(
+                                                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                                                RoundedCornerShape(14.dp)
+                                                            )
+                                                        } else Modifier
                                                     )
-                                                }
-                                            },
-                                            label = null,
-                                            alwaysShowLabel = false,
-                                            colors = NavigationBarItemDefaults.colors(
-                                                indicatorColor = Color.Transparent,
-                                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        )
+                                                    .clickable { currentTab = index },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = icon,
+                                                    contentDescription = title,
+                                                    tint = iconTint
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

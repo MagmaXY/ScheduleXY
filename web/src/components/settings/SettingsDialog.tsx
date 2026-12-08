@@ -434,7 +434,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
           {/* Section: Notes Backup & Restore */}
           <div className="pt-2 border-t border-[var(--md-border-light)]">
             <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2">
-              Резервное копирование заметок
+
             </h4>
             <div className="hidden" />
           </div>
