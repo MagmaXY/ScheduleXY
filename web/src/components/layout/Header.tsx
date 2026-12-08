@@ -100,19 +100,19 @@ export const Header: React.FC<Props> = ({
         {/* Main Top Bar */}
         <div className="flex items-center justify-between">
           {/* Left: Logo & Permanent School Title */}
-          <div className="flex items-center gap-2 select-none py-1 flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 select-none py-1 flex-1 min-w-0">
             <div
               onClick={handleLogoClick}
-              className="w-[34px] h-[34px] rounded-full overflow-hidden shrink-0 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+              className="w-[30px] h-[30px] sm:w-[34px] sm:h-[34px] rounded-full overflow-hidden shrink-0 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
             >
               <img
                 src={useMagmaLogo ? 'ic_magma_logo.png' : 'ic_lyceum_logo.png'}
                 alt="Логотип"
-                className="w-8 h-8 object-contain"
+                className="w-7 h-7 sm:w-8 sm:h-8 object-contain"
               />
             </div>
             {/* Title is PERMANENTLY "Инженерный лицей НГТУ" */}
-            <h1 className="font-bold text-[15.5px] leading-tight text-[var(--md-text-primary)] truncate">
+            <h1 className="font-bold text-[13.5px] sm:text-[15.5px] leading-tight text-[var(--md-text-primary)] truncate">
               Инженерный лицей НГТУ
             </h1>
           </div>
