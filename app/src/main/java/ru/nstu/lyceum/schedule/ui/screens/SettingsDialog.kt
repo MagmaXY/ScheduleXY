@@ -571,22 +571,11 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // --- Синхронизация с Яндекс Диском ---
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Синхронизация заметок и ДЗ",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Яндекс Диск",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFFE53935)
-                    )
-                }
+                Text(
+                    text = "Синхронизация заметок и ДЗ",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = colorScheme.onSurfaceVariant
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -800,11 +789,6 @@ fun SettingsDialog(
                                     text = "Автопроверка обновлений",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                     color = colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Проверять последний релиз раз в 24 часа",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = colorScheme.onSurfaceVariant
                                 )
                             }
                             Switch(

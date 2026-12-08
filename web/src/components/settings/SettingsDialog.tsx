@@ -362,7 +362,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
           <div className="pt-2 border-t border-[var(--md-border-light)]">
             <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2 flex items-center justify-between">
               <span>Синхронизация заметок и ДЗ</span>
-              <span className="text-[10px] text-red-500 font-semibold">Яндекс Диск</span>
+
             </h4>
             <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50 space-y-2.5">
               {yandexState.token ? (
