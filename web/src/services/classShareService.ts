@@ -179,7 +179,7 @@ export async function shareNoteWithClass(note: ScheduleNote): Promise<void> {
     lesson_num: preparedNote.lessonNum ?? null,
     text: preparedNote.text,
     attachments: sharedAttachments,
-    author_name: yandexState.username || moodleSession.full_name || null,
+    author_name: moodleSession.full_name || yandexState.username || null,
     expires_at: new Date(Date.now() + TTL_MS).toISOString(),
   };
 

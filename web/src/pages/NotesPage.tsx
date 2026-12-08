@@ -269,6 +269,15 @@ export const NotesPage: React.FC = () => {
                 type="button"
                 disabled={isCheckingClassNotes}
                 onClick={async () => {
+                  if (!isMoodleAuthenticated()) {
+                    setShowMoodleModal(true);
+                    return;
+                  }
+                  if (!canShareToClass(targetName)) {
+                    const session = getMoodleSession();
+                    alert(`Вы можете скачивать ДЗ только своего класса (${session?.class_name || 'не определён'})`);
+                    return;
+                  }
                   setIsCheckingClassNotes(true);
                   try {
                     const fresh = await fetchNewNotesForClass(targetName);
@@ -699,7 +708,7 @@ export const NotesPage: React.FC = () => {
                     setIsImportingShared(false);
                   }
                 }}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--nika-subject)] text-white disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
               >
                 {isImportingShared
                   ? 'Копирование...'
@@ -798,7 +807,7 @@ export const NotesPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isMoodleLoggingIn || !moodleUsername.trim() || !moodlePassword}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--nika-subject)] text-white disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
               >
                 {isMoodleLoggingIn ? 'Вход...' : 'Войти'}
               </button>

@@ -98,11 +98,11 @@ export const Header: React.FC<Props> = ({
         {/* Main Top Bar */}
         <div className="flex items-center justify-between">
           {/* Left: Logo & Permanent School Title */}
-          <div
-            onClick={handleLogoClick}
-            className="flex items-center gap-2 cursor-pointer select-none py-1 flex-1 min-w-0"
-          >
-            <div className="w-[34px] h-[34px] rounded-full overflow-hidden shrink-0 flex items-center justify-center transition-transform active:scale-95">
+          <div className="flex items-center gap-2 select-none py-1 flex-1 min-w-0">
+            <div
+              onClick={handleLogoClick}
+              className="w-[34px] h-[34px] rounded-full overflow-hidden shrink-0 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+            >
               <img
                 src={useMagmaLogo ? 'ic_magma_logo.png' : 'ic_lyceum_logo.png'}
                 alt="Логотип"
