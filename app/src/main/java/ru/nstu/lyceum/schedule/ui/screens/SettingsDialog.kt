@@ -1,5 +1,11 @@
 package ru.nstu.lyceum.schedule.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.style.TextOverflow
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -133,10 +139,39 @@ fun SettingsDialog(
         titleContentColor = colorScheme.onSurface,
         textContentColor = colorScheme.onSurfaceVariant,
         title = {
-            Text(
-                "Настройки",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Настройки",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
+                IconButton(
+                    onClick = {
+                        onSettingsSaved(
+                            passwordInput.trim(),
+                            showPairs,
+                            statusBarPairs,
+                            ongoingStatusNotification,
+                            overlaySwipe,
+                            studentSubgroup,
+                            studentTechSubgroup,
+                            copyHw,
+                            copyNotes
+                        )
+                        onDismiss()
+                    },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Закрыть",
+                        tint = colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         },
         text = {
             Column(
@@ -536,16 +571,27 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // --- Синхронизация с Яндекс Диском ---
-                Text(
-                    text = "Синхронизация заметок и ДЗ",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = colorScheme.primary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Синхронизация заметок и ДЗ",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Яндекс Диск",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color(0xFFE53935)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = colorScheme.surfaceVariant.copy(alpha = 0.35f),
                     border = BorderStroke(0.5.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
@@ -556,34 +602,89 @@ fun SettingsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Яндекс Диск",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colorScheme.onSurface
-                                )
-                                val statusText = if (isYandexConnected) {
-                                    val loginStr = if (!yandexUserLogin.isNullOrBlank()) " ($yandexUserLogin)" else ""
-                                    "Подключено$loginStr"
-                                } else {
-                                    "Не подключено"
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFE53935).copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Я",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = Color(0xFFE53935)
+                                    )
                                 }
-                                Text(
-                                    text = statusText,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isYandexConnected) colorScheme.primary else colorScheme.outline
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (isYandexConnected) (yandexUserLogin?.takeIf { it.isNotBlank() } ?: "Яндекс Диск") else "Яндекс Диск",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val statusText = if (isYandexConnected) {
+                                        if (yandexLastSyncTime > 0L) {
+                                            val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                                            "Синхр.: ${fmt.format(java.util.Date(yandexLastSyncTime))}"
+                                        } else {
+                                            "Подключено"
+                                        }
+                                    } else {
+                                        "Не подключено"
+                                    }
+                                    Text(
+                                        text = statusText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
                             }
 
                             if (isYandexConnected) {
-                                OutlinedButton(
-                                    onClick = onYandexLogout,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    )
-                                ) {
-                                    Text("Выйти", style = MaterialTheme.typography.labelSmall)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color.Transparent,
+                                        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable(enabled = !isYandexSyncing) { onYandexSyncManual() }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.Sync,
+                                                contentDescription = "Синхронизировать",
+                                                tint = colorScheme.onSurface,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color.Transparent,
+                                        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { onYandexLogout() }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                                contentDescription = "Выйти",
+                                                tint = Color(0xFFE53935),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             } else {
                                 Button(
@@ -779,43 +880,8 @@ fun SettingsDialog(
                 HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
         },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSettingsSaved(
-                        passwordInput.trim(),
-                        showPairs,
-                        statusBarPairs,
-                        ongoingStatusNotification,
-                        overlaySwipe,
-                        studentSubgroup,
-                        studentTechSubgroup,
-                        copyHw,
-                        copyNotes
-                    )
-                    onDismiss()
-                },
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colorScheme.primary,
-                    contentColor = colorScheme.onPrimary
-                )
-            ) {
-                Text("Сохранить", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(
-                    "Закрыть",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        confirmButton = {},
+        dismissButton = null
     )
 }
 

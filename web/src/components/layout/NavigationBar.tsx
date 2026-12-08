@@ -68,15 +68,20 @@ export const NavigationRail: React.FC<Props> = ({ currentTab, onSelectTab }) => 
       style={{ paddingTop: 'max(0.625rem, var(--safe-area-top))' }}
     >
       {/* Top Menu Toggle aligned horizontally with Header logo */}
-      <div className={`flex items-center h-[42px] mb-4 ${expanded ? 'px-1' : 'justify-center'}`}>
+      <div className={`flex items-center h-[42px] mb-4 ${expanded ? 'px-1 gap-2.5' : 'justify-center'}`}>
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           title={expanded ? 'Свернуть меню' : 'Развернуть меню'}
-          className="w-11 h-11 rounded-2xl flex items-center justify-center text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 transition-colors"
+          className="w-11 h-11 rounded-2xl flex items-center justify-center text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 transition-colors shrink-0"
         >
           <Menu className="w-5.5 h-5.5" />
         </button>
+        {expanded && (
+          <span className="font-bold text-sm text-[var(--md-text-primary)] tracking-tight truncate">
+            ScheduleXY
+          </span>
+        )}
       </div>
 
       <div className={`flex flex-col gap-3 w-full ${expanded ? 'items-stretch' : 'items-center'}`}>

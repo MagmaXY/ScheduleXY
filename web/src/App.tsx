@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { Header } from './components/layout/Header';
 import { NavigationBar, NavigationRail, TabKey } from './components/layout/NavigationBar';
@@ -35,8 +34,6 @@ export const App: React.FC = () => {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [pullDistance, setPullDistance] = useState(0);
-  const pullStartYRef = useRef<number | null>(null);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -148,51 +145,7 @@ export const App: React.FC = () => {
           />
         </div>
 
-        <main
-          className="flex-1 flex flex-col relative"
-          onTouchStart={(e) => {
-            if (window.innerWidth >= 1024) return;
-            if (window.scrollY <= 2 && e.touches.length === 1) {
-              pullStartYRef.current = e.touches[0].clientY;
-            } else {
-              pullStartYRef.current = null;
-            }
-          }}
-          onTouchMove={(e) => {
-            if (pullStartYRef.current === null || window.scrollY > 2) {
-              pullStartYRef.current = null;
-              if (pullDistance !== 0) setPullDistance(0);
-              return;
-            }
-            const dy = e.touches[0].clientY - pullStartYRef.current;
-            if (dy > 0) {
-              setPullDistance(Math.min(84, dy * 0.45));
-            }
-          }}
-          onTouchEnd={() => {
-            if (pullDistance >= 56 && !isLoading) {
-              const prefs = usePreferencesStore.getState();
-              loadSchedule(prefs.targetType, prefs.targetName, 0);
-            }
-            pullStartYRef.current = null;
-            setPullDistance(0);
-          }}
-        >
-          {(pullDistance > 12 || isLoading) && (
-            <div
-              className="lg:hidden flex items-center justify-center overflow-hidden transition-all duration-150"
-              style={{ height: isLoading ? 44 : Math.round(pullDistance) }}
-            >
-              <div className="w-8 h-8 rounded-full bg-[var(--md-surface)] border border-[var(--md-border-light)] shadow-md flex items-center justify-center">
-                <RefreshCw
-                  className={`w-4 h-4 text-[var(--nika-subject)] ${
-                    isLoading ? 'animate-spin' : ''
-                  }`}
-                  style={!isLoading ? { transform: `rotate(${pullDistance * 4}deg)` } : undefined}
-                />
-              </div>
-            </div>
-          )}
+        <main className="flex-1 flex flex-col">
           <Routes>
             <Route path="/" element={<SchedulePage realtimeState={realtimeState} />} />
             <Route path="/schedule" element={<SchedulePage realtimeState={realtimeState} />} />

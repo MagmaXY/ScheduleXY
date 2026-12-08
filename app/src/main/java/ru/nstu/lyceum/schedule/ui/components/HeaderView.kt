@@ -138,11 +138,24 @@ fun HeaderView(
                     )
                 }
 
-                // Right: Action Buttons (Info `(i)`, Theme, Settings)
+                // Right: Action Buttons (Refresh, Info `(i)`, Theme, Settings)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
+                        onClick = onRefreshClick,
+                        enabled = !isLoading,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Обновить",
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+
+                    IconButton(
                         onClick = onInfoClick,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Info,

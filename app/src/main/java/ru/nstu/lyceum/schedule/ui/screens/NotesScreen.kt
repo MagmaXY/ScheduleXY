@@ -681,7 +681,7 @@ fun NotesScreen(
                         textStyle = MaterialTheme.typography.bodySmall,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp)
+                            .padding(top = 2.dp)
                     )
                 }
             }

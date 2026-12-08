@@ -782,40 +782,66 @@ class MainActivity : ComponentActivity() {
                     },
                     bottomBar = {
                         if (!isLandscape) {
-                            NavigationBar(
-                                modifier = Modifier.fillMaxWidth(),
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 3.dp
-                            ) {
-                                val items = listOf(
-                                    Triple(0, "Расписание", Icons.Default.Schedule),
-                                    Triple(1, "Календарь", Icons.Default.CalendarMonth),
-                                    Triple(2, "Заметки", Icons.AutoMirrored.Outlined.MenuBook),
-                                    Triple(3, "Кабинеты", Icons.Default.MeetingRoom),
-                                    Triple(4, "Архив", Icons.Default.Archive)
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                androidx.compose.material3.HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
-
-                                items.forEach { (index, title, icon) ->
-                                    val selected = currentTab == index
-                                    val iconTint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { currentTab = index },
-                                        icon = {
-                                            Icon(
-                                                imageVector = icon,
-                                                contentDescription = title,
-                                                tint = iconTint
-                                            )
-                                        },
-                                        label = null,
-                                        alwaysShowLabel = false,
-                                        colors = NavigationBarItemDefaults.colors(
-                                            indicatorColor = Color.Transparent,
-                                            selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                NavigationBar(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    containerColor = MaterialTheme.colorScheme.background,
+                                    tonalElevation = 0.dp
+                                ) {
+                                    val items = listOf(
+                                        Triple(0, "Расписание", Icons.Default.Schedule),
+                                        Triple(1, "Календарь", Icons.Default.CalendarMonth),
+                                        Triple(2, "Заметки", Icons.AutoMirrored.Outlined.MenuBook),
+                                        Triple(3, "Кабинеты", Icons.Default.MeetingRoom),
+                                        Triple(4, "Архив", Icons.Default.Archive)
                                     )
+
+                                    items.forEach { (index, title, icon) ->
+                                        val selected = currentTab == index
+                                        val iconTint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        NavigationBarItem(
+                                            selected = selected,
+                                            onClick = { currentTab = index },
+                                            icon = {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .then(
+                                                            if (selected) {
+                                                                Modifier
+                                                                    .background(
+                                                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                                                        RoundedCornerShape(14.dp)
+                                                                    )
+                                                                    .border(
+                                                                        1.dp,
+                                                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                                                                        RoundedCornerShape(14.dp)
+                                                                    )
+                                                            } else Modifier
+                                                        )
+                                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = icon,
+                                                        contentDescription = title,
+                                                        tint = iconTint
+                                                    )
+                                                }
+                                            },
+                                            label = null,
+                                            alwaysShowLabel = false,
+                                            colors = NavigationBarItemDefaults.colors(
+                                                indicatorColor = Color.Transparent,
+                                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
