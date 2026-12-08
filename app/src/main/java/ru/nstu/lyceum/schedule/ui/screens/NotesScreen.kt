@@ -652,7 +652,7 @@ fun NotesScreen(
                         border = androidx.compose.foundation.BorderStroke(0.5.dp, colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 2.dp)
+                            .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 8.dp)
                             .height(38.dp)
                     ) {
                         Row(
