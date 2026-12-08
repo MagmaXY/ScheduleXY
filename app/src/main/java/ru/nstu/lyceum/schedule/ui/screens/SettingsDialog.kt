@@ -699,43 +699,6 @@ fun SettingsDialog(
                                 }
                             }
                         }
-
-                        if (isYandexConnected) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.35f))
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            val lastSyncStr = if (yandexLastSyncTime > 0) {
-                                val sdf = java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.getDefault())
-                                "Синхронизировано: ${sdf.format(java.util.Date(yandexLastSyncTime))}"
-                            } else {
-                                "Синхронизация ещё не выполнялась"
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = lastSyncStr,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = colorScheme.outline,
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                OutlinedButton(
-                                    onClick = onYandexSyncManual,
-                                    enabled = !isYandexSyncing,
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = if (isYandexSyncing) "Синхронизация..." else "Синхронизировать",
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
 
