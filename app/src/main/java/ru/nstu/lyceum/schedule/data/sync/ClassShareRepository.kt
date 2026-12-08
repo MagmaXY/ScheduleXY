@@ -252,7 +252,7 @@ class ClassShareRepository(
             "lesson_num" to preparedNote.lessonNum,
             "text" to preparedNote.text,
             "attachments" to sharedAttachments,
-            "author_name" to (yandexSyncService.getUserDisplayName() ?: preferencesRepository.moodleFullName),
+            "author_name" to (preferencesRepository.moodleFullName?.takeIf { it.isNotBlank() } ?: yandexSyncService.getUserDisplayName()),
             "expires_at" to isoUtc(now + TTL_MILLIS)
         )
 

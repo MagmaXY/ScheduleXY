@@ -585,7 +585,16 @@ fun NotesScreen(
                             if (!isTeacherMode && classShareRepository != null && targetName.isNotBlank()) {
                                 IconButton(
                                     onClick = {
-                                        if (!isCheckingClassNotes) {
+                                        if (!classShareRepository.isMoodleAuthenticated()) {
+                                            showMoodleLoginDialog = true
+                                        } else if (!classShareRepository.canShareToClass(targetName)) {
+                                            val myClass = classShareRepository.getMoodleClassName() ?: "не определён"
+                                            Toast.makeText(
+                                                context,
+                                                "Вы можете скачивать ДЗ только своего класса ($myClass)",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } else if (!isCheckingClassNotes) {
                                             isCheckingClassNotes = true
                                             screenScope.launch {
                                                 val res = classShareRepository.fetchNewNotesForClass(targetName)
