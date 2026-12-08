@@ -809,21 +809,15 @@ class MainActivity : ComponentActivity() {
                                             icon = {
                                                 Box(
                                                     modifier = Modifier
+                                                        .size(width = 46.dp, height = 42.dp)
                                                         .then(
                                                             if (selected) {
-                                                                Modifier
-                                                                    .background(
-                                                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                                                        RoundedCornerShape(14.dp)
-                                                                    )
-                                                                    .border(
-                                                                        1.dp,
-                                                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
-                                                                        RoundedCornerShape(14.dp)
-                                                                    )
+                                                                Modifier.background(
+                                                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                                                    RoundedCornerShape(14.dp)
+                                                                )
                                                             } else Modifier
-                                                        )
-                                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                                        ),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Icon(
