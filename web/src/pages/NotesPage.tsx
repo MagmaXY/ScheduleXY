@@ -708,7 +708,7 @@ export const NotesPage: React.FC = () => {
                     setIsImportingShared(false);
                   }
                 }}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--nika-subject)] text-[var(--md-on-primary)] disabled:opacity-50"
               >
                 {isImportingShared
                   ? 'Копирование...'
@@ -807,7 +807,7 @@ export const NotesPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isMoodleLoggingIn || !moodleUsername.trim() || !moodlePassword}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--nika-subject)] text-[var(--md-on-primary)] disabled:opacity-50"
               >
                 {isMoodleLoggingIn ? 'Вход...' : 'Войти'}
               </button>

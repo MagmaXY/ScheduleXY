@@ -358,6 +358,35 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
             </div>
           )}
 
+          {/* Section: Notifications */}
+          <div className="pt-2 border-t border-[var(--md-border-light)]">
+            <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2">
+              Push-уведомления
+            </h4>
+            <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[var(--md-text-primary)]">
+                  Уведомления об изменениях расписания
+                </span>
+                <button
+                  type="button"
+                  onClick={handleToggleNotifications}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    notificationPermission === 'granted'
+                      ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                      : 'bg-[var(--nika-subject)] text-[var(--md-on-primary)] shadow-sm'
+                  }`}
+                >
+                  {notificationPermission === 'granted' ? (
+                    <span>Включены</span>
+                  ) : (
+                    <span>Включить</span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Section: Yandex Disk Sync */}
           <div className="pt-2 border-t border-[var(--md-border-light)]">
             <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2 flex items-center justify-between">
@@ -439,41 +468,6 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
             <div className="hidden" />
           </div>
 
-          {/* Section: Notifications */}
-          <div className="pt-2 border-t border-[var(--md-border-light)]">
-            <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2 flex items-center gap-1.5">
-              <Bell className="w-3.5 h-3.5" />
-              <span>Push-уведомления</span>
-            </h4>
-            <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-[var(--md-text-primary)]">
-                  Уведомления об изменениях расписания
-                </span>
-                <button
-                  type="button"
-                  onClick={handleToggleNotifications}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                    notificationPermission === 'granted'
-                      ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                      : 'bg-[var(--nika-subject)] text-[var(--md-on-primary)] shadow-sm'
-                  }`}
-                >
-                  {notificationPermission === 'granted' ? (
-                    <>
-                      <Bell className="w-3 h-3" />
-                      <span>Включены</span>
-                    </>
-                  ) : (
-                    <>
-                      <BellOff className="w-3 h-3" />
-                      <span>Включить</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

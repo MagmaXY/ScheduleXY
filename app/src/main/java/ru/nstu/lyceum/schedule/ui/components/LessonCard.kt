@@ -432,7 +432,7 @@ fun LessonCard(
                         } else {
                             lesson.subgroups
                         }
-                        val effectiveSubgroups = if (!isTeacherMode || baseSubgroups.size <= 1) {
+                        val effectiveSubgroups = if (!isTeacherMode || baseSubgroups.size <= 1 || allChanges.isNotEmpty()) {
                             baseSubgroups
                         } else {
                             val grouped = mutableListOf<Subgroup>()

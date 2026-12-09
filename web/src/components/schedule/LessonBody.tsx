@@ -166,7 +166,7 @@ export const LessonBody: React.FC<LessonBodyProps> = ({
               className: c.className || '',
             }))
         : lesson.subgroups;
-    if (!isTeacherMode || baseSubgroups.length <= 1) return baseSubgroups;
+    if (!isTeacherMode || baseSubgroups.length <= 1 || changes.length > 0) return baseSubgroups;
     const grouped: typeof baseSubgroups = [];
     for (const sg of baseSubgroups) {
       const subj = normalizeSubject(sg.subject).toLowerCase().trim();
