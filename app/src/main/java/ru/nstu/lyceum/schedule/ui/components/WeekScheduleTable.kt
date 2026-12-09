@@ -774,11 +774,49 @@ private fun TableSingleLessonCell(
             }
 
             else -> {
-                lesson.subgroups.forEachIndexed { index, sg ->
+                val baseSubgroups = if (lesson.subgroups.isEmpty() && !isTotalCancelled && changes.isNotEmpty()) {
+                    changes.filter { !it.isCancelledLesson }.map { c ->
+                        Subgroup(
+                            label = c.group ?: c.subgroup ?: c.label,
+                            subject = c.subject,
+                            teacher = c.teacher,
+                            room = c.room,
+                            className = c.className
+                        )
+                    }
+                } else {
+                    lesson.subgroups
+                }
+                val effectiveSubgroups = if (!isTeacherMode || baseSubgroups.size <= 1 || changes.isNotEmpty()) {
+                    baseSubgroups
+                } else {
+                    val grouped = mutableListOf<Subgroup>()
+                    for (sg in baseSubgroups) {
+                        val subj = (sg.subject ?: "").lowercase().trim()
+                        val room = (sg.room ?: "").trim().removePrefix("(").removeSuffix(")").lowercase()
+                        val idx = grouped.indexOfFirst { g ->
+                            (g.subject ?: "").lowercase().trim() == subj &&
+                                (g.room ?: "").trim().removePrefix("(").removeSuffix(")").lowercase() == room
+                        }
+                        if (idx >= 0) {
+                            val existing = grouped[idx]
+                            val parts = listOfNotNull(existing.className, sg.className)
+                                .flatMap { it.split(",") }
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() }
+                                .distinct()
+                            grouped[idx] = existing.copy(className = parts.joinToString(", "))
+                        } else {
+                            grouped.add(sg)
+                        }
+                    }
+                    grouped
+                }
+                effectiveSubgroups.forEachIndexed { index, sg ->
                     if (index > 0) {
                         Spacer(modifier = Modifier.height(4.dp))
                     }
-                    val sgChange = findChangeForSubgroup(sg, changes, lesson.subgroups)
+                    val sgChange = findChangeForSubgroup(sg, changes, baseSubgroups)
 
                     val isSgCancelled: Boolean
                     val isSubjectChanged: Boolean
