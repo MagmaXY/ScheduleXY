@@ -118,6 +118,11 @@ class NotesRepository(
         saveNotes(current)
     }
 
+    fun permanentlyDeleteNote(id: String) {
+        val current = allInternalNotes.filterNot { it.id == id }
+        saveNotes(current)
+    }
+
     fun toggleCompleted(id: String) {
         val current = allInternalNotes.toMutableList()
         val index = current.indexOfFirst { it.id == id }

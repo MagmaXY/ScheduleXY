@@ -872,10 +872,20 @@ fun NotesScreen(
                                         }
                                     },
                                     onToggleCompleted = { notesRepository.toggleCompleted(note.id) },
+                                    isTrash = selectedFilter == "TRASH",
+                                    onRestore = {
+                                        notesRepository.restoreNote(note.id)
+                                        Toast.makeText(context, "Запись восстановлена", Toast.LENGTH_SHORT).show()
+                                    },
                                     onEdit = { noteToEdit = note },
                                     onDelete = {
-                                        notesRepository.deleteNote(note.id)
-                                        Toast.makeText(context, "Запись удалена", Toast.LENGTH_SHORT).show()
+                                        if (selectedFilter == "TRASH") {
+                                            notesRepository.permanentlyDeleteNote(note.id)
+                                            Toast.makeText(context, "Удалено навсегда", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            notesRepository.deleteNote(note.id)
+                                            Toast.makeText(context, "Перемещено в корзину", Toast.LENGTH_SHORT).show()
+                                        }
                                     },
                                     onTransferToNextLesson = {
                                         val subj = note.subject
@@ -1285,6 +1295,8 @@ private fun NoteItemCard(
     isSharing: Boolean = false,
     onShareWithClass: () -> Unit = {},
     onToggleCompleted: () -> Unit,
+    isTrash: Boolean = false,
+    onRestore: () -> Unit = {},
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onTransferToNextLesson: () -> Unit
@@ -1539,13 +1551,24 @@ private fun NoteItemCard(
                         }
                     }
 
-                    IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Редактировать",
-                            tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
+                    if (isTrash) {
+                        IconButton(onClick = onRestore, modifier = Modifier.size(30.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Восстановить",
+                                tint = colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Редактировать",
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
 
                     IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {

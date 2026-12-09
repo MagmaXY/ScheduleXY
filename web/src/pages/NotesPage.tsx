@@ -567,21 +567,35 @@ export const NotesPage: React.FC = () => {
                         </button>
                       )}
 
-                      <button
-                        onClick={() => {
-                          setEditingNote(note);
-                          setIsDialogOpen(true);
-                        }}
-                        className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)] transition-colors"
-                        title="Редактировать"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
+                      {filterType === 'trash' ? (
+                        <button
+                          onClick={() => restoreNote(note.id)}
+                          className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:text-emerald-500 hover:bg-emerald-500/10 transition-colors"
+                          title="Восстановить"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setEditingNote(note);
+                            setIsDialogOpen(true);
+                          }}
+                          className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                          title="Редактировать"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                      )}
 
                       <button
-                        onClick={() => deleteNote(note.id)}
+                        onClick={() =>
+                          filterType === 'trash'
+                            ? permanentlyDeleteNote(note.id)
+                            : deleteNote(note.id)
+                        }
                         className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                        title="Удалить"
+                        title={filterType === 'trash' ? 'Удалить навсегда' : 'Удалить'}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
