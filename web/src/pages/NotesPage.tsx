@@ -331,21 +331,6 @@ export const NotesPage: React.FC = () => {
                 Очистить сделанные
               </button>
             )}
-            <button
-              onClick={() => setFilterType('trash')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
-                filterType === 'trash'
-                  ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
-                  : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
-              }`}
-            >
-              <span>Корзина</span>
-              {trashCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--md-surface-variant)] text-[var(--md-text-primary)]">
-                  {trashCount}
-                </span>
-              )}
-            </button>
           </div>
         </div>
         <div className="px-3 pb-2.5">
@@ -367,21 +352,6 @@ export const NotesPage: React.FC = () => {
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
-            <button
-              onClick={() => setFilterType('trash')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
-                filterType === 'trash'
-                  ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
-                  : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
-              }`}
-            >
-              <span>Корзина</span>
-              {trashCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--md-surface-variant)] text-[var(--md-text-primary)]">
-                  {trashCount}
-                </span>
-              )}
-            </button>
           </div>
         </div>
       </div>
