@@ -14,6 +14,9 @@ interface NotesState {
   addNote: (note: Omit<ScheduleNote, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   updateNote: (updated: ScheduleNote) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
+  restoreNote: (id: string) => Promise<void>;
+  permanentlyDeleteNote: (id: string) => Promise<void>;
+  emptyTrash: () => Promise<void>;
   toggleCompleted: (id: string) => Promise<void>;
   setCompleted: (id: string, completed: boolean) => Promise<void>;
   transferHomework: (
@@ -93,7 +96,31 @@ export const useNotesStore = create<NotesState>((setStore, getStore) => ({
   },
 
   deleteNote: async (id) => {
+    const now = Date.now();
+    const updated = getStore().notes.map((n) =>
+      n.id === id ? { ...n, deletedAt: now, updatedAt: now } : n
+    );
+    setStore({ notes: updated });
+    await set(NOTES_IDB_KEY, updated);
+  },
+
+  restoreNote: async (id) => {
+    const now = Date.now();
+    const updated = getStore().notes.map((n) =>
+      n.id === id ? { ...n, deletedAt: null, updatedAt: now } : n
+    );
+    setStore({ notes: updated });
+    await set(NOTES_IDB_KEY, updated);
+  },
+
+  permanentlyDeleteNote: async (id) => {
     const updated = getStore().notes.filter((n) => n.id !== id);
+    setStore({ notes: updated });
+    await set(NOTES_IDB_KEY, updated);
+  },
+
+  emptyTrash: async () => {
+    const updated = getStore().notes.filter((n) => !n.deletedAt);
     setStore({ notes: updated });
     await set(NOTES_IDB_KEY, updated);
   },

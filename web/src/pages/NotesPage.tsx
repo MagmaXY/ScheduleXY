@@ -5,7 +5,7 @@ import { useScheduleStore } from '../store/scheduleStore';
 import { TargetSelector } from '../components/schedule/TargetSelector';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
-import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RefreshCw } from 'lucide-react';
+import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RefreshCw, RotateCcw } from 'lucide-react';
 import { ScheduleNote } from '../types/notes';
 import { downloadAttachment, formatFileSize } from '../services/noteFilesService';
 import { yandexSyncService } from '../services/yandexSync';
@@ -27,7 +27,7 @@ import {
   checkAndRelocateCancelledHomework,
 } from '../utils/notesLessonHelper';
 
-type FilterType = 'all' | 'homework' | 'note' | 'debts';
+type FilterType = 'all' | 'homework' | 'note' | 'debts' | 'trash';
 
 export const NotesPage: React.FC = () => {
   const targetName = usePreferencesStore((s) => s.targetName);
@@ -42,6 +42,9 @@ export const NotesPage: React.FC = () => {
   const addNote = useNotesStore((s) => s.addNote);
   const updateNote = useNotesStore((s) => s.updateNote);
   const deleteNote = useNotesStore((s) => s.deleteNote);
+  const restoreNote = useNotesStore((s) => s.restoreNote);
+  const permanentlyDeleteNote = useNotesStore((s) => s.permanentlyDeleteNote);
+  const emptyTrash = useNotesStore((s) => s.emptyTrash);
   const toggleCompleted = useNotesStore((s) => s.toggleCompleted);
   const cleanupOldCompleted = useNotesStore((s) => s.cleanupOldCompleted);
   const transferHomework = useNotesStore((s) => s.transferHomework);
@@ -75,7 +78,8 @@ export const NotesPage: React.FC = () => {
 
   // Target-filtered notes
   const targetNotes = notes.filter((n) => n.targetName === targetName);
-  const completedCount = targetNotes.filter((n) => n.isCompleted).length;
+  const trashCount = targetNotes.filter((n) => Boolean(n.deletedAt || n.deleted)).length;
+  const completedCount = targetNotes.filter((n) => !n.deletedAt && !n.deleted && n.isCompleted).length;
 
   const formatDateWithDay = (dateStr: string): string => {
     try {
@@ -91,21 +95,24 @@ export const NotesPage: React.FC = () => {
 
   // Debts: Overdue uncompleted homework or transferPending homework
   const debts = targetNotes.filter(
-    (n) => n.type === 'homework' && !n.isCompleted && (n.date < todayIso || n.transferPending)
+    (n) => !n.deletedAt && !n.deleted && n.type === 'homework' && !n.isCompleted && (n.date < todayIso || n.transferPending)
   );
 
   const filteredNotes = targetNotes.filter((n) => {
-    if (filterType === 'all') {
-      return n.date >= todayIso || n.isCompleted || n.transferPending;
-    }
-    if (filterType === 'homework') {
-      return n.type === 'homework' && (n.date >= todayIso || n.transferPending);
-    }
-    if (filterType === 'note') {
-      return n.type === 'note' && n.date >= todayIso;
-    }
-    if (filterType === 'debts') {
-      return n.type === 'homework' && !n.isCompleted && (n.date < todayIso || n.transferPending);
+    const isDeleted = Boolean(n.deletedAt || n.deleted);
+    if (filterType === 'trash') {
+      if (!isDeleted) return false;
+    } else {
+      if (isDeleted) return false;
+      if (filterType === 'all') {
+        if (!(n.date >= todayIso || n.isCompleted || n.transferPending)) return false;
+      } else if (filterType === 'homework') {
+        if (!(n.type === 'homework' && (n.date >= todayIso || n.transferPending))) return false;
+      } else if (filterType === 'note') {
+        if (!(n.type === 'note' && n.date >= todayIso)) return false;
+      } else if (filterType === 'debts') {
+        if (!(n.type === 'homework' && !n.isCompleted && (n.date < todayIso || n.transferPending))) return false;
+      }
     }
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase().replace(/ё/g, 'е');
@@ -261,6 +268,21 @@ export const NotesPage: React.FC = () => {
                 )}
               </button>
             )}
+            <button
+              onClick={() => setFilterType('trash')}
+              className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
+                filterType === 'trash'
+                  ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
+                  : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
+              }`}
+            >
+              <span>Корзина</span>
+              {trashCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--md-surface-variant)] text-[var(--md-text-primary)]">
+                  {trashCount}
+                </span>
+              )}
+            </button>
           </div>
 
           <div className="flex items-center gap-2 ml-2 shrink-0">
@@ -309,6 +331,21 @@ export const NotesPage: React.FC = () => {
                 Очистить сделанные
               </button>
             )}
+            <button
+              onClick={() => setFilterType('trash')}
+              className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
+                filterType === 'trash'
+                  ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
+                  : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
+              }`}
+            >
+              <span>Корзина</span>
+              {trashCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--md-surface-variant)] text-[var(--md-text-primary)]">
+                  {trashCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
         <div className="px-3 pb-2.5">
@@ -330,6 +367,21 @@ export const NotesPage: React.FC = () => {
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
+            <button
+              onClick={() => setFilterType('trash')}
+              className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
+                filterType === 'trash'
+                  ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
+                  : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
+              }`}
+            >
+              <span>Корзина</span>
+              {trashCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[var(--md-surface-variant)] text-[var(--md-text-primary)]">
+                  {trashCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
       </div>

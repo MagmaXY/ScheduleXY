@@ -103,6 +103,21 @@ class NotesRepository(
         }
     }
 
+    fun restoreNote(id: String) {
+        val current = allInternalNotes.toMutableList()
+        val index = current.indexOfFirst { it.id == id }
+        val now = System.currentTimeMillis()
+        if (index >= 0) {
+            current[index] = current[index].copy(deleted = false, deletedAt = null, updatedAt = now)
+            saveNotes(current)
+        }
+    }
+
+    fun emptyTrash(targetName: String) {
+        val current = allInternalNotes.filterNot { it.targetName == targetName && it.isDeleted }
+        saveNotes(current)
+    }
+
     fun toggleCompleted(id: String) {
         val current = allInternalNotes.toMutableList()
         val index = current.indexOfFirst { it.id == id }

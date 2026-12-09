@@ -578,6 +578,16 @@ fun NotesScreen(
                                     )
                                 )
                             }
+
+                            FilterChip(
+                                selected = selectedFilter == "TRASH",
+                                onClick = { selectedFilter = "TRASH" },
+                                label = { Text("Корзина") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colorScheme.surfaceVariant,
+                                    selectedLabelColor = colorScheme.onSurface
+                                )
+                            )
                         }
 
                         val completedCount = currentTargetNotes.count { it.isCompleted }
@@ -708,7 +718,7 @@ fun NotesScreen(
             HorizontalDivider(thickness = 0.5.dp, color = colorScheme.outlineVariant)
 
             val filterTabs = remember(isTeacherMode) {
-                if (isTeacherMode) listOf("ALL", "NOTES") else listOf("ALL", "HW", "NOTES", "DEBTS")
+                if (isTeacherMode) listOf("ALL", "NOTES", "TRASH") else listOf("ALL", "HW", "NOTES", "DEBTS", "TRASH")
             }
             var totalDragX by remember { mutableFloatStateOf(0f) }
 
@@ -777,12 +787,14 @@ fun NotesScreen(
                 ) { currentFilter ->
                     val filterNotes = remember(currentTargetNotes, currentFilter, todayIso, searchQuery) {
                         val base = when (currentFilter) {
-                            "HW" -> currentTargetNotes.filter { it.type == NoteType.HOMEWORK && it.date >= todayIso }
+                            "TRASH" -> allNotes.filter { it.targetName == targetName && it.isDeleted }
+                                .sortedByDescending { it.deletedAt ?: it.updatedAt }
+                            "HW" -> currentTargetNotes.filter { !it.isDeleted && it.type == NoteType.HOMEWORK && it.date >= todayIso }
                                 .sortedWith(compareBy({ it.date }, { it.lessonNum ?: 99 }))
-                            "NOTES" -> currentTargetNotes.filter { it.type == NoteType.NOTE && it.date >= todayIso }
+                            "NOTES" -> currentTargetNotes.filter { !it.isDeleted && it.type == NoteType.NOTE && it.date >= todayIso }
                                 .sortedWith(compareBy({ it.date }, { it.slotType.ordinal }, { it.lessonNum ?: 99 }))
                             "DEBTS" -> debts
-                            else -> currentTargetNotes.filter { it.date >= todayIso }
+                            else -> currentTargetNotes.filter { !it.isDeleted && it.date >= todayIso }
                                 .sortedWith(compareBy({ it.date }, { it.type.ordinal }, { it.lessonNum ?: 99 }))
                         }
                         val q = searchQuery.trim().lowercase().replace('ё', 'е')
@@ -810,6 +822,7 @@ fun NotesScreen(
                         ) {
                             Text(
                                 text = when (currentFilter) {
+                                    "TRASH" -> "Корзина пуста."
                                     "DEBTS" -> "Долгов нет! Все задания выполнены."
                                     "HW" -> "Нет актуальных домашних заданий."
                                     "NOTES" -> "Нет заметок."
