@@ -725,7 +725,7 @@ private fun TableSingleLessonCell(
         }
 
         when {
-            lesson.subgroups.isEmpty() && !isTotalCancelled -> {
+            lesson.subgroups.isEmpty() && !isTotalCancelled && changes.isEmpty() -> {
                 Text(
                     text = "—",
                     style = MaterialTheme.typography.bodySmall,
