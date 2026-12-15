@@ -214,8 +214,19 @@ export const PairCard: React.FC<Props> = ({
               </div>
             ) : (
               <div className="space-y-1.5">
-                {l1.subgroups.map((sg, idx) => {
-                  const sgChange = findChangeForSubgroup(sg, allChanges, l1.subgroups);
+                {(l1.subgroups.length === 0 && allChanges.length > 0
+                  ? allChanges
+                      .filter((c) => !isCancelledLesson(c))
+                      .map((c) => ({
+                        label: c.group || c.subgroup || c.label || '',
+                        subject: c.subject || '',
+                        teacher: c.teacher || '',
+                        room: c.room || '',
+                        className: c.className || '',
+                      }))
+                  : l1.subgroups
+                ).map((sg, idx, baseSgs) => {
+                  const sgChange = findChangeForSubgroup(sg, allChanges, baseSgs);
                   const isSgCancelled = Boolean(sgChange && isCancelledLesson(sgChange));
 
                   const normSgSubj = normalizeSubject(sg.subject).toLowerCase().trim();

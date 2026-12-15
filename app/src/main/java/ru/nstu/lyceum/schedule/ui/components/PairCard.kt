@@ -240,9 +240,22 @@ fun PairCard(
                             }
                         }
                     } else {
-                        l1.subgroups.forEachIndexed { index, sg ->
+                        val baseSgs = if (l1.subgroups.isEmpty() && allChanges.isNotEmpty()) {
+                            allChanges.filter { !it.isCancelledLesson }.map { c ->
+                                Subgroup(
+                                    label = c.group ?: c.subgroup ?: c.label,
+                                    subject = c.subject,
+                                    teacher = c.teacher,
+                                    room = c.room,
+                                    className = c.className
+                                )
+                            }
+                        } else {
+                            l1.subgroups
+                        }
+                        baseSgs.forEachIndexed { index, sg ->
                             if (index > 0) Spacer(modifier = Modifier.height(4.dp))
-                            renderSubgroupRow(sg, allChanges, l1.subgroups, isTeacherMode, l1.num, nika, colorScheme, onTeacherClassClick, onRoomClick)
+                            renderSubgroupRow(sg, allChanges, baseSgs, isTeacherMode, l1.num, nika, colorScheme, onTeacherClassClick, onRoomClick)
                         }
                     }
                 }
