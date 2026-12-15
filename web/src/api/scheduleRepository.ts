@@ -28,6 +28,29 @@ function getCurrentMondayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
+function injectMissingLessonsFromChanges(schedule: ScheduleResponse): ScheduleResponse {
+  if (!schedule.changes || !schedule.days?.length) return schedule;
+  let changed = false;
+  const newDays = schedule.days.map((day) => {
+    const existingNums = new Set(day.lessons.map((l) => l.num));
+    const added: typeof day.lessons = [];
+    for (let num = 1; num <= 10; num++) {
+      if (existingNums.has(num)) continue;
+      const ch = getChangesForLesson(schedule, day.dayIndex, num);
+      if (ch.some((c) => !isCancelledLesson(c))) {
+        added.push({ num, time: '', subgroups: [] });
+      }
+    }
+    if (added.length === 0) return day;
+    changed = true;
+    return {
+      ...day,
+      lessons: [...day.lessons, ...added].sort((a, b) => a.num - b.num),
+    };
+  });
+  return changed ? { ...schedule, days: newDays } : schedule;
+}
+
 function normalizeScheduleWeekStart(res: ScheduleResponse, week: number): ScheduleResponse {
   if (week !== 0) return res;
   const curMonday = getCurrentMondayIso();
@@ -117,6 +140,7 @@ export const scheduleRepository = {
       }
 
       res = normalizeScheduleWeekStart(res, week);
+      res = injectMissingLessonsFromChanges(res);
       if (false && week === 0 && type === 'teacher') {
         const allClassScheds = await cacheManager.getAllCachedClassSchedules(0);
         if (allClassScheds.length > 0) {

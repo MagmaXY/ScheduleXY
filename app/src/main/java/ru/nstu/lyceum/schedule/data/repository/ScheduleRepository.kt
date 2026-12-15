@@ -170,15 +170,42 @@ class ScheduleRepository(
         response
     }
 
-    private fun normalizeScheduleWeekStart(response: ScheduleResponse, week: Int): ScheduleResponse {
-        if (week != 0) return response
-        val curMonday = getCurrentMondayIso()
-        val ws = response.weekStart
-        return if (ws.isNullOrBlank() || ws < curMonday) {
-            response.copy(weekStart = curMonday)
-        } else {
-            response
+    private fun injectMissingLessonsFromChanges(response: ScheduleResponse): ScheduleResponse {
+        if (response.changes == null || response.days.isEmpty()) return response
+        var changed = false
+        val newDays = response.days.map { day ->
+            val existingNums = day.lessons.map { it.num }.toSet()
+            val added = mutableListOf<ru.nstu.lyceum.schedule.data.api.Lesson>()
+            for (num in 1..10) {
+                if (num in existingNums) continue
+                val ch = response.getChangesForLesson(day.dayIndex, num)
+                if (ch.any { !it.isCancelledLesson }) {
+                    added.add(ru.nstu.lyceum.schedule.data.api.Lesson(num = num, time = "", subgroups = emptyList()))
+                }
+            }
+            if (added.isEmpty()) {
+                day
+            } else {
+                changed = true
+                day.copy(lessons = (day.lessons + added).sortedBy { it.num })
+            }
         }
+        return if (changed) response.copy(days = newDays) else response
+    }
+
+    private fun normalizeScheduleWeekStart(response: ScheduleResponse, week: Int): ScheduleResponse {
+        val normalized = if (week != 0) {
+            response
+        } else {
+            val curMonday = getCurrentMondayIso()
+            val ws = response.weekStart
+            if (ws.isNullOrBlank() || ws < curMonday) {
+                response.copy(weekStart = curMonday)
+            } else {
+                response
+            }
+        }
+        return injectMissingLessonsFromChanges(normalized)
     }
 
     fun mergeArchiveWeeksWithChanges(
