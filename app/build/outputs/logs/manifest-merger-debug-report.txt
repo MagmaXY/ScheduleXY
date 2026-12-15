@@ -11,10 +11,10 @@ INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidMani
 	android:name
 		ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:96:13-62
 manifest
-ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:2:1-107:12
-INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:2:1-107:12
-INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:2:1-107:12
-INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:2:1-107:12
+ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:2:1-110:12
+INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:2:1-110:12
+INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:2:1-110:12
+INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:2:1-110:12
 MERGED from [androidx.browser:browser:1.8.0] C:\Users\user\.gradle\caches\transforms-4\8d0f12b4567f5775443e2dd33b7e1b3e\transformed\browser-1.8.0\AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.work:work-runtime-ktx:2.9.0] C:\Users\user\.gradle\caches\transforms-4\f31ceecd1468f0552974dcce3ca9d944\transformed\work-runtime-ktx-2.9.0\AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.work:work-runtime:2.9.0] C:\Users\user\.gradle\caches\transforms-4\4dbb1d223ba1aab4777a1507080c541e\transformed\work-runtime-2.9.0\AndroidManifest.xml:17:1-145:12
@@ -105,8 +105,8 @@ ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifes
 	android:name
 		ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:8:22-80
 application
-ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:11:5-105:19
-INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:11:5-105:19
+ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:11:5-108:19
+INJECTED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:11:5-108:19
 MERGED from [androidx.work:work-runtime:2.9.0] C:\Users\user\.gradle\caches\transforms-4\4dbb1d223ba1aab4777a1507080c541e\transformed\work-runtime-2.9.0\AndroidManifest.xml:28:5-143:19
 MERGED from [androidx.work:work-runtime:2.9.0] C:\Users\user\.gradle\caches\transforms-4\4dbb1d223ba1aab4777a1507080c541e\transformed\work-runtime-2.9.0\AndroidManifest.xml:28:5-143:19
 MERGED from [androidx.compose.ui:ui-tooling-android:1.6.8] C:\Users\user\.gradle\caches\transforms-4\d627c3f41749b2cf052234813e23aeb5\transformed\jetified-ui-tooling-release\AndroidManifest.xml:22:5-26:19
@@ -273,6 +273,12 @@ action#android.service.quicksettings.action.QS_TILE
 ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:91:17-87
 	android:name
 		ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:91:25-84
+receiver#ru.nstu.lyceum.schedule.notifications.StatusBarDisableReceiver
+ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:105:9-107:40
+	android:exported
+		ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:107:13-37
+	android:name
+		ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:106:13-67
 meta-data#android.support.FILE_PROVIDER_PATHS
 ADDED from C:\Users\user\Documents\GitHub\ScheduleXY\app\src\main\AndroidManifest.xml:100:13-102:54
 	android:resource
