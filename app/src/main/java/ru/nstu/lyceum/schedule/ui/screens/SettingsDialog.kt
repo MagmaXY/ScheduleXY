@@ -2,6 +2,7 @@ package ru.nstu.lyceum.schedule.ui.screens
 
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.text.style.TextOverflow
@@ -707,13 +708,6 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Updates section
-                Text(
-                    text = "Обновления",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -734,11 +728,20 @@ fun SettingsDialog(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Текущая версия: $currentAppVersion (sha256: $shortHash…)",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                    color = colorScheme.onSurface
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Info,
+                                        contentDescription = null,
+                                        tint = colorScheme.onSurface,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Версия: $currentAppVersion (sha256: $shortHash…)",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                        color = colorScheme.onSurface
+                                    )
+                                }
                                 Text(
                                     text = lastCheckStr,
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
@@ -845,21 +848,6 @@ fun SettingsDialog(
                                     uncheckedThumbColor = colorScheme.outline,
                                     uncheckedTrackColor = colorScheme.surfaceVariant
                                 )
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        OutlinedButton(
-                            onClick = onCheckUpdateManual,
-                            enabled = !isCheckingUpdate,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = if (isCheckingUpdate) "Проверка обновлений..." else "Проверить обновления",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colorScheme.onSurfaceVariant
                             )
                         }
                     }
