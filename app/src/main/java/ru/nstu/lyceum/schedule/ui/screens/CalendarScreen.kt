@@ -943,7 +943,23 @@ fun CalendarScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 2.5.dp)
-                                .clickable { noteToEdit = note },
+                                .clickable {
+                                if (!note.transferPending && note.date.isNotBlank()) {
+                                    val parts = note.date.split("-")
+                                    if (parts.size == 3) {
+                                        val cal = Calendar.getInstance().apply {
+                                            set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt(), 0, 0, 0)
+                                            set(Calendar.MILLISECOND, 0)
+                                        }
+                                        val nav = resolveScheduleWeekOffset(cal, currentSchedule?.weekStart, archiveWeeks)
+                                        if (nav != null) {
+                                            onNavigateToSchedule(nav.first, nav.second)
+                                            return@clickable
+                                        }
+                                    }
+                                }
+                                noteToEdit = note
+                            },
                             shape = RoundedCornerShape(10.dp),
                             colors = CardDefaults.outlinedCardColors(
                                 containerColor = if (isDebt) colorScheme.errorContainer.copy(alpha = 0.15f) else colorScheme.surface
@@ -1122,7 +1138,23 @@ fun CalendarScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 2.5.dp)
-                            .clickable { noteToEdit = note },
+                            .clickable {
+                                if (!note.transferPending && note.date.isNotBlank()) {
+                                    val parts = note.date.split("-")
+                                    if (parts.size == 3) {
+                                        val cal = Calendar.getInstance().apply {
+                                            set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt(), 0, 0, 0)
+                                            set(Calendar.MILLISECOND, 0)
+                                        }
+                                        val nav = resolveScheduleWeekOffset(cal, currentSchedule?.weekStart, archiveWeeks)
+                                        if (nav != null) {
+                                            onNavigateToSchedule(nav.first, nav.second)
+                                            return@clickable
+                                        }
+                                    }
+                                }
+                                noteToEdit = note
+                            },
                         shape = RoundedCornerShape(10.dp),
                         colors = CardDefaults.outlinedCardColors(
                             containerColor = if (isDebt) colorScheme.errorContainer.copy(alpha = 0.15f) else colorScheme.surface

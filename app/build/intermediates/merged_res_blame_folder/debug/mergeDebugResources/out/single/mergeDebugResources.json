@@ -1,5 +1,9 @@
 [
     {
+        "merged": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-debug-57:\\drawable_ic_yandex_disk.png.flat",
+        "source": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-main-59:\\drawable\\ic_yandex_disk.png"
+    },
+    {
         "merged": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-debug-57:\\mipmap-xxhdpi_ic_launcher.png.flat",
         "source": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-main-59:\\mipmap-xxhdpi\\ic_launcher.png"
     },
@@ -110,10 +114,6 @@
     {
         "merged": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-debug-57:\\drawable_widget_background_dark.xml.flat",
         "source": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-main-59:\\drawable\\widget_background_dark.xml"
-    },
-    {
-        "merged": "ru.nstu.lyceum.schedule.app-debug-57:/xml_file_paths.xml.flat",
-        "source": "ru.nstu.lyceum.schedule.app-main-59:/xml/file_paths.xml"
     },
     {
         "merged": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-debug-57:\\drawable_ic_notification.xml.flat",
@@ -258,6 +258,10 @@
     {
         "merged": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-debug-57:\\drawable_ic_magma_logo_vector.xml.flat",
         "source": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-main-59:\\drawable\\ic_magma_logo_vector.xml"
+    },
+    {
+        "merged": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-debug-57:\\drawable_ic_moya_shkola.png.flat",
+        "source": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-main-59:\\drawable\\ic_moya_shkola.png"
     },
     {
         "merged": "C:\\Users\\user\\.gradle\\daemon\\8.7\\ru.nstu.lyceum.schedule.app-debug-57:\\mipmap-anydpi-v26_ic_launcher_magma_round.xml.flat",

@@ -370,8 +370,12 @@ export const CalendarPage: React.FC = () => {
         <div
           className="flex-1 cursor-pointer min-w-0"
           onClick={() => {
-            setEditingNote(note);
-            setIsDialogOpen(true);
+            if (!note.transferPending && note.date) {
+              navigate(`/schedule?date=${note.date}`);
+            } else {
+              setEditingNote(note);
+              setIsDialogOpen(true);
+            }
           }}
         >
           <div className="flex items-center justify-between gap-2">

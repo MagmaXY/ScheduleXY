@@ -1311,32 +1311,6 @@ private fun NoteItemCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Text with markdown and clickable links
-            val parsedText = MarkdownRenderer.parseMarkdown(note.text, linkify = true)
-            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-            @Suppress("DEPRECATION")
-            androidx.compose.foundation.text.ClickableText(
-                text = parsedText,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 13.5.sp,
-                    lineHeight = 17.sp,
-                    color = if (isCompleted) colorScheme.outlineVariant else colorScheme.onSurface,
-                    textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
-                ),
-                onClick = { offset ->
-                    val urlAnnotation = parsedText.getStringAnnotations(tag = "URL", start = offset, end = offset).firstOrNull()
-                    if (urlAnnotation != null) {
-                        try {
-                            uriHandler.openUri(urlAnnotation.item)
-                        } catch (_: Exception) {}
-                    } else {
-                        onEdit()
-                    }
-                }
-            )
-
             val noteAttachments = note.attachments.orEmpty()
             if (noteAttachments.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
@@ -1432,7 +1406,8 @@ private fun NoteItemCard(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isDebt && !note.transferPending) {
+                    val todayIso = NotesTimeHelper.getTodayIso()
+                    if (note.type == NoteType.HOMEWORK && !isCompleted && !note.transferPending && (isDebt || note.date == todayIso)) {
                         // Transfer to next lesson button
                         Surface(
                             shape = RoundedCornerShape(8.dp),
@@ -1504,13 +1479,15 @@ private fun NoteItemCard(
                         }
                     }
 
-                    IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Удалить",
-                            tint = colorScheme.error.copy(alpha = 0.8f),
-                            modifier = Modifier.size(16.dp)
-                        )
+                    if (isTrash) {
+                        IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = "Удалить",
+                                tint = colorScheme.error.copy(alpha = 0.8f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }

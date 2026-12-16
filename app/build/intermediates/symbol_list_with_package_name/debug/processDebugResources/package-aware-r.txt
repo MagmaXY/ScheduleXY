@@ -148,6 +148,7 @@ drawable ic_widget_arrow_forward
 drawable ic_widget_copy
 drawable ic_widget_group
 drawable ic_widget_person
+drawable ic_yandex_disk
 drawable notification_action_background
 drawable notification_bg
 drawable notification_bg_low

@@ -245,7 +245,7 @@ export const NotesPage: React.FC = () => {
           <div className="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-1.5 overflow-x-auto scrollbar-none">
             <button
               onClick={() => setFilterType('all')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`flex-1 sm:flex-none flex items-center justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
                 filterType === 'all'
                   ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
                   : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -257,7 +257,7 @@ export const NotesPage: React.FC = () => {
             {!isTeacherMode && (
               <button
                 onClick={() => setFilterType('homework')}
-                className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+                className={`flex-1 sm:flex-none flex items-center justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
                   filterType === 'homework'
                     ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
                     : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -269,7 +269,7 @@ export const NotesPage: React.FC = () => {
 
             <button
               onClick={() => setFilterType('note')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`flex-1 sm:flex-none flex items-center justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
                 filterType === 'note'
                   ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
                   : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -281,7 +281,7 @@ export const NotesPage: React.FC = () => {
             {!isTeacherMode && (
               <button
                 onClick={() => setFilterType('debts')}
-                className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
+                className={`flex-1 sm:flex-none justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-all border ${
                   filterType === 'debts'
                     ? 'bg-red-500/20 border-red-500/50 text-red-600 dark:text-red-400 font-bold shadow-sm'
                     : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -303,7 +303,7 @@ export const NotesPage: React.FC = () => {
             )}
             <button
               onClick={() => setFilterType('trash')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
+              className={`flex-1 sm:flex-none justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-all border ${
                 filterType === 'trash'
                   ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
                   : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -316,11 +316,6 @@ export const NotesPage: React.FC = () => {
                 </span>
               )}
             </button>
-          </div>
-
-          <div className="flex items-center gap-2 ml-2 shrink-0">
-
-
           </div>
         </div>
         <div className="px-3 pb-2.5">
@@ -390,7 +385,17 @@ export const NotesPage: React.FC = () => {
                   }`}
                 >
                   {/* Header Row: Type / Subject on Left, Date on Right */}
-                  <div className="flex items-center justify-between gap-2">
+                  <div
+                    className="flex items-center justify-between gap-2 cursor-pointer"
+                    onClick={() => {
+                      if (!note.transferPending && note.date) {
+                        navigate(`/schedule?date=${note.date}`);
+                      } else {
+                        setEditingNote(note);
+                        setIsDialogOpen(true);
+                      }
+                    }}
+                  >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
                         className={`font-bold text-sm truncate ${
@@ -424,25 +429,6 @@ export const NotesPage: React.FC = () => {
                         {formatDateWithDay(note.date)}
                       </span>
                     )}
-                  </div>
-
-                  {/* Note Body Text */}
-                  <div
-                    className="cursor-pointer"
-                    onClick={() => {
-                      setEditingNote(note);
-                      setIsDialogOpen(true);
-                    }}
-                  >
-                    <p
-                      className={`text-[13.5px] leading-relaxed whitespace-pre-wrap ${
-                        note.isCompleted
-                          ? 'line-through text-[var(--md-text-muted)]'
-                          : 'text-[var(--md-text-primary)]'
-                      }`}
-                    >
-                      <LinkifiedText text={note.text} />
-                    </p>
                   </div>
 
                   {/* Attachments */}
@@ -568,17 +554,15 @@ export const NotesPage: React.FC = () => {
                         </button>
                       )}
 
-                      <button
-                        onClick={() =>
-                          filterType === 'trash'
-                            ? permanentlyDeleteNote(note.id)
-                            : deleteNote(note.id)
-                        }
-                        className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                        title={filterType === 'trash' ? 'Удалить навсегда' : 'Удалить'}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {filterType === 'trash' && (
+                        <button
+                          onClick={() => permanentlyDeleteNote(note.id)}
+                          className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                          title="Удалить навсегда"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

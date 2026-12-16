@@ -86,6 +86,7 @@ drawable ic_widget_arrow_forward
 drawable ic_widget_copy
 drawable ic_widget_group
 drawable ic_widget_person
+drawable ic_yandex_disk
 drawable sysadmin_avatar
 drawable widget_background
 drawable widget_background_dark
