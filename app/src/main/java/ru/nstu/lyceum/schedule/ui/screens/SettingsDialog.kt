@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -598,14 +597,6 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // --- Синхронизация с Яндекс Диском ---
-                Text(
-                    text = "Яндекс Диск",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = colorScheme.surfaceContainerLow,
@@ -716,6 +707,12 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Updates section
+                Text(
+                    text = "Обновления",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -725,34 +722,42 @@ fun SettingsDialog(
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         val shortHash = currentApkSha256?.take(8) ?: "—"
+                        val lastCheckStr = if (lastUpdateCheckTime > 0) {
+                            val sdf = java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.getDefault())
+                            "Проверено: ${sdf.format(java.util.Date(lastUpdateCheckTime))}"
+                        } else {
+                            "Проверка ещё не выполнялась"
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                text = "Текущая версия: $currentAppVersion (sha256: $shortHash…)",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                color = colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Текущая версия: $currentAppVersion (sha256: $shortHash…)",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                    color = colorScheme.onSurface
+                                )
+                                Text(
+                                    text = lastCheckStr,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    color = colorScheme.outline
+                                )
+                            }
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(10.dp),
                                 color = Color.Transparent,
                                 border = BorderStroke(1.dp, colorScheme.outlineVariant),
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .clip(CircleShape)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .clickable(enabled = !isCheckingUpdate) { onCheckUpdateManual() }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     if (isCheckingUpdate) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(16.dp),
-                                            strokeWidth = 2.dp,
-                                            color = colorScheme.primary
-                                        )
+                                        androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                                     } else {
                                         Icon(
                                             imageVector = Icons.Default.Sync,
@@ -764,17 +769,6 @@ fun SettingsDialog(
                                 }
                             }
                         }
-                        val lastCheckStr = if (lastUpdateCheckTime > 0) {
-                            val sdf = java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.getDefault())
-                            "Проверено: ${sdf.format(java.util.Date(lastUpdateCheckTime))}"
-                        } else {
-                            "Проверка ещё не выполнялась"
-                        }
-                        Text(
-                            text = lastCheckStr,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = colorScheme.outline
-                        )
 
                         if (availableUpdate != null) {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -851,6 +845,21 @@ fun SettingsDialog(
                                     uncheckedThumbColor = colorScheme.outline,
                                     uncheckedTrackColor = colorScheme.surfaceVariant
                                 )
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedButton(
+                            onClick = onCheckUpdateManual,
+                            enabled = !isCheckingUpdate,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = if (isCheckingUpdate) "Проверка обновлений..." else "Проверить обновления",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant
                             )
                         }
                     }
