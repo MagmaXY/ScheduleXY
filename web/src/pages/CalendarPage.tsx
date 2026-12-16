@@ -398,21 +398,12 @@ export const CalendarPage: React.FC = () => {
               ? 'Ожидает расписание'
               : formatDateWithDay(note.date)}
           </p>
-
-          <p
-            className={`text-xs mt-1 whitespace-pre-wrap leading-relaxed ${
-              note.isCompleted
-                ? 'line-through text-[var(--md-text-muted)]'
-                : 'text-[var(--md-text-primary)]'
-            }`}
-          >
-            <LinkifiedText text={note.text} />
-          </p>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               setEditingNote(note);
               setIsDialogOpen(true);
             }}
@@ -420,13 +411,6 @@ export const CalendarPage: React.FC = () => {
             title="Редактировать"
           >
             <Edit2 className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => deleteNote(note.id)}
-            className="p-1.5 text-[var(--md-text-muted)] hover:text-red-500 transition-colors"
-            title="Удалить"
-          >
-            <Trash2 className="w-4 h-4" />
           </button>
         </div>
       </div>
