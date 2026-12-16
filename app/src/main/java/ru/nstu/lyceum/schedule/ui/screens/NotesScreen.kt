@@ -836,7 +836,9 @@ fun NotesScreen(
                                     canShareWithClass = !isTeacherMode && currentFilter != "TRASH",
                                     isSharing = false,
                                     onShareWithClass = {
-                                        ru.nstu.lyceum.schedule.utils.ShareLinkHelper.shareNote(context, note)
+                                        screenScope.launch {
+                                            ru.nstu.lyceum.schedule.utils.ShareLinkHelper.shareNoteHybrid(context, note)
+                                        }
                                     },
                                     onToggleCompleted = { notesRepository.toggleCompleted(note.id) },
                                     isTrash = selectedFilter == "TRASH",

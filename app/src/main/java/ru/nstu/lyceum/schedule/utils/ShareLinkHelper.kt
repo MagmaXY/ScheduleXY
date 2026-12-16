@@ -4,9 +4,17 @@ import android.content.Context
 import android.content.Intent
 import android.util.Base64
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import ru.nstu.lyceum.schedule.data.local.NoteType
 import ru.nstu.lyceum.schedule.data.local.ScheduleNote
 import ru.nstu.lyceum.schedule.data.local.SlotType
+import ru.nstu.lyceum.schedule.data.sync.SupabaseConfig
+import java.util.concurrent.TimeUnit
 
 data class SharedNotePayload(
     val t: String,
@@ -21,6 +29,11 @@ data class SharedNotePayload(
 
 object ShareLinkHelper {
     private val gson = Gson()
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(2500, TimeUnit.MILLISECONDS)
+        .readTimeout(2500, TimeUnit.MILLISECONDS)
+        .writeTimeout(2500, TimeUnit.MILLISECONDS)
+        .build()
 
     fun encode(note: ScheduleNote): String {
         val payload = SharedNotePayload(
@@ -52,27 +65,79 @@ object ShareLinkHelper {
         }
     }
 
-    fun buildShareText(note: ScheduleNote): String {
-        val code = encode(note)
+    fun buildShareText(note: ScheduleNote, shortId: String? = null): String {
+        val code = shortId ?: encode(note)
         val url = "https://magmaxy.github.io/ScheduleXY/#/s/$code"
-        val kind = if (note.type == NoteType.HOMEWORK) "📚 ДЗ" else "📝 Заметка"
-        val subj = note.subject?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
         val datePart = note.date.split("-").let {
             if (it.size == 3) "${it[2]}.${it[1]}" else note.date
         }
-        val lessonPart = note.lessonNum?.let { " · $it ур." } ?: ""
-        val header = "$kind$subj (${note.targetName} · $datePart$lessonPart)"
-        return "$header\n${note.text}\n➕ Добавить в ScheduleXY: $url"
+        val lessonPart = note.lessonNum?.let { ", $it ур." } ?: ""
+        val header = if (note.type == NoteType.HOMEWORK) {
+            val subj = note.subject?.takeIf { it.isNotBlank() } ?: "ДЗ"
+            val sg = note.subgroup?.let { " · $it гр." } ?: ""
+            "📚 $subj$sg ($datePart$lessonPart · ${note.targetName})"
+        } else {
+            val slotLabel = when (note.slotType) {
+                SlotType.BEFORE_LESSONS -> "До уроков"
+                SlotType.AFTER_LESSONS -> "После уроков"
+                else -> note.lessonNum?.let { "$it ур." } ?: "Заметка"
+            }
+            "📝 $slotLabel ($datePart · ${note.targetName})"
+        }
+        return "$header\n${note.text}\n\nДобавить в ScheduleXY:\n$url"
     }
 
-    fun shareNote(context: Context, note: ScheduleNote) {
-        val text = buildShareText(note)
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
+    private suspend fun trySaveToSupabase(note: ScheduleNote): String? = withContext(Dispatchers.IO) {
+        try {
+            val url = "${SupabaseConfig.SUPABASE_URL}/rest/v1/shared_notes?on_conflict=class_name,source_note_id"
+            val payload = mapOf(
+                "source_note_id" to note.id,
+                "class_name" to note.targetName,
+                "note_type" to if (note.type == NoteType.HOMEWORK) "homework" else "note",
+                "subject" to note.subject,
+                "subgroup" to note.subgroup,
+                "note_date" to note.date,
+                "slot_type" to when (note.slotType) {
+                    SlotType.BEFORE_LESSONS -> "before_lessons"
+                    SlotType.AFTER_LESSONS -> "after_lessons"
+                    SlotType.DAY_NOTE -> "day_note"
+                    SlotType.LESSON -> "lesson"
+                },
+                "lesson_num" to note.lessonNum,
+                "text" to note.text,
+                "attachments" to emptyList<Any>()
+            )
+            val req = Request.Builder()
+                .url(url)
+                .header("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
+                .header("Authorization", "Bearer ${SupabaseConfig.SUPABASE_ANON_KEY}")
+                .header("Content-Type", "application/json")
+                .header("Prefer", "resolution=merge-duplicates,return=representation")
+                .post(gson.toJson(payload).toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val raw = resp.body?.string() ?: return@withContext null
+                val rows = gson.fromJson(raw, List::class.java)
+                val first = rows?.firstOrNull() as? Map<*, *>
+                first?.get("id")?.toString()
+            }
+        } catch (_: Exception) {
+            null
         }
-        val chooser = Intent.createChooser(sendIntent, "Поделиться через...")
-        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+    }
+
+    suspend fun shareNoteHybrid(context: Context, note: ScheduleNote) {
+        val shortId = trySaveToSupabase(note)
+        val text = buildShareText(note, shortId)
+        withContext(Dispatchers.Main) {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            val chooser = Intent.createChooser(sendIntent, "Поделиться через...")
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(chooser)
+        }
     }
 }

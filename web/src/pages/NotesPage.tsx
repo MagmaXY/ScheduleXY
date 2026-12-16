@@ -7,7 +7,7 @@ import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
 import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RotateCcw } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { shareNoteViaSystem, decodeSharedNote } from '../utils/shareLink';
+import { shareNoteViaSystem, resolveSharedNote } from '../utils/shareLink';
 import { ScheduleNote } from '../types/notes';
 import { downloadAttachment, formatFileSize } from '../services/noteFilesService';
 import { yandexSyncService } from '../services/yandexSync';
@@ -57,27 +57,34 @@ export const NotesPage: React.FC = () => {
 
   useEffect(() => {
     if (!sharedCode) return;
-    const payload = decodeSharedNote(sharedCode);
-    if (!payload) {
+    let cancelled = false;
+    (async () => {
+      const payload = await resolveSharedNote(sharedCode);
+      if (cancelled) return;
+      if (!payload) {
+        navigate('/notes', { replace: true });
+        return;
+      }
+      const kind = payload.tp === 'homework' ? 'ДЗ' : 'Заметка';
+      const subj = payload.s ? ` (${payload.s})` : '';
+      if (window.confirm(`Добавить ${kind}${subj} на ${payload.d}?\n\n${payload.txt}`)) {
+        addNote({
+          targetName: payload.t,
+          type: payload.tp,
+          subject: payload.s,
+          subgroup: payload.sg,
+          date: payload.d,
+          slotType: payload.st,
+          lessonNum: payload.ln,
+          text: payload.txt,
+          isCompleted: false,
+        });
+      }
       navigate('/notes', { replace: true });
-      return;
-    }
-    const kind = payload.tp === 'homework' ? 'ДЗ' : 'Заметка';
-    const subj = payload.s ? ` (${payload.s})` : '';
-    if (window.confirm(`Добавить ${kind}${subj} на ${payload.d}?\n\n${payload.txt}`)) {
-      addNote({
-        targetName: payload.t,
-        type: payload.tp,
-        subject: payload.s,
-        subgroup: payload.sg,
-        date: payload.d,
-        slotType: payload.st,
-        lessonNum: payload.ln,
-        text: payload.txt,
-        isCompleted: false,
-      });
-    }
-    navigate('/notes', { replace: true });
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [sharedCode, addNote, navigate]);
 
   const [filterType, setFilterType] = useState<FilterType>('all');

@@ -1,4 +1,5 @@
 import { ScheduleNote, SlotType } from '../types/notes';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../services/classShareService';
 
 export interface SharedNotePayload {
   t: string; // targetName (e.g. 10-3)
@@ -56,20 +57,108 @@ export function decodeSharedNote(encoded: string): SharedNotePayload | null {
   }
 }
 
-export function buildShareMessage(note: ScheduleNote): { url: string; text: string } {
-  const code = encodeSharedNote(note);
+export function buildShareMessage(note: ScheduleNote, shortId?: string): { url: string; text: string } {
+  const code = shortId || encodeSharedNote(note);
   const url = `https://magmaxy.github.io/ScheduleXY/#/s/${code}`;
-  const kind = note.type === 'homework' ? '📚 ДЗ' : '📝 Заметка';
-  const subj = note.subject ? ` · ${note.subject}` : '';
   const datePart = note.date ? note.date.split('-').reverse().slice(0, 2).join('.') : '';
-  const lessonPart = note.lessonNum ? ` · ${note.lessonNum} ур.` : '';
-  const header = `${kind}${subj} (${note.targetName} · ${datePart}${lessonPart})`;
-  const text = `${header}\n${note.text}\n➕ Добавить в ScheduleXY: ${url}`;
+  const lessonPart = note.lessonNum ? `, ${note.lessonNum} ур.` : '';
+  const meta = `(${datePart}${lessonPart} · ${note.targetName})`;
+
+  let header = '';
+  if (note.type === 'homework') {
+    const subj = note.subject || 'ДЗ';
+    const sg = note.subgroup ? ` · ${note.subgroup} гр.` : '';
+    header = `📚 ${subj}${sg} ${meta}`;
+  } else {
+    const slotLabel =
+      note.slotType === 'before_lessons'
+        ? 'До уроков'
+        : note.slotType === 'after_lessons'
+        ? 'После уроков'
+        : note.lessonNum
+        ? `${note.lessonNum} ур.`
+        : 'Заметка';
+    const noteMeta = `(${datePart} · ${note.targetName})`;
+    header = `📝 ${slotLabel} ${noteMeta}`;
+  }
+
+  const text = `${header}\n${note.text}\n\nДобавить в ScheduleXY:\n${url}`;
   return { url, text };
 }
 
+async function trySaveToSupabase(note: ScheduleNote): Promise<string | undefined> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/shared_notes?on_conflict=class_name,source_note_id`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=representation',
+      },
+      body: JSON.stringify({
+        source_note_id: note.id,
+        class_name: note.targetName,
+        note_type: note.type,
+        subject: note.subject || null,
+        subgroup: note.subgroup || null,
+        note_date: note.date,
+        slot_type: note.slotType,
+        lesson_num: note.lessonNum || null,
+        text: note.text,
+        attachments: [],
+      }),
+    });
+    clearTimeout(timer);
+    if (!res.ok) return undefined;
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows[0]?.id) {
+      return String(rows[0].id);
+    }
+  } catch {
+    // Fallback to inline Base64
+  }
+  return undefined;
+}
+
+export async function resolveSharedNote(code: string): Promise<SharedNotePayload | null> {
+  const inline = decodeSharedNote(code);
+  if (inline) return inline;
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/shared_notes?id=eq.${encodeURIComponent(code.trim())}&select=*`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+      }
+    );
+    if (!res.ok) return null;
+    const rows = await res.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) return null;
+    return {
+      t: row.class_name,
+      tp: row.note_type === 'note' ? 'note' : 'homework',
+      s: row.subject || undefined,
+      sg: row.subgroup || undefined,
+      d: row.note_date,
+      st: (row.slot_type as SlotType) || 'lesson',
+      ln: row.lesson_num || undefined,
+      txt: row.text,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function shareNoteViaSystem(note: ScheduleNote): Promise<'shared' | 'copied'> {
-  const { text } = buildShareMessage(note);
+  const shortId = await trySaveToSupabase(note);
+  const { text } = buildShareMessage(note, shortId);
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: 'ScheduleXY', text });
