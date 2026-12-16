@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { TargetSelector } from '../components/schedule/TargetSelector';
 import { DaySelector } from '../components/common/DaySelector';
 import { LessonCard } from '../components/schedule/LessonCard';
@@ -9,7 +9,6 @@ import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
 import { useScheduleStore } from '../store/scheduleStore';
 import { toLocalDateIso, parseLocalDate, formatWeekRangeGenitive, formatFullDateGenitive } from '../utils/dateUtils';
-import { resolveScheduleWeekOffset } from '../utils/scheduleNav';
 import { usePreferencesStore } from '../store/preferencesStore';
 import { useNotesStore } from '../store/notesStore';
 import { RealtimeState } from '../hooks/useRealtimeSync';
@@ -25,7 +24,6 @@ interface Props {
 
 export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const currentSchedule = useScheduleStore((s) => s.currentSchedule);
   const selectedDayIndex = useScheduleStore((s) => s.selectedDayIndex);
   const setSelectedDayIndex = useScheduleStore((s) => s.setSelectedDayIndex);
@@ -54,19 +52,6 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
   const [copied, setCopied] = useState(false);
 
   const isTeacher = isScheduleForTeacher(currentSchedule);
-
-  useEffect(() => {
-    const dateParam = searchParams.get('date');
-    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
-      const targetDate = parseLocalDate(dateParam);
-      const nav = resolveScheduleWeekOffset(targetDate);
-      if (nav) {
-        loadSchedule(targetType, targetName, nav.weekOffset);
-        setSelectedDayIndex(nav.dayIndex);
-      }
-      setSearchParams({}, { replace: true });
-    }
-  }, [searchParams, targetType, targetName, loadSchedule, setSelectedDayIndex, setSearchParams]);
 
   // Current day's schedule
   const daySchedule = currentSchedule?.days?.find(

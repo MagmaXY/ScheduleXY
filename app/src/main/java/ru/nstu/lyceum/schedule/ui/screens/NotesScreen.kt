@@ -134,7 +134,8 @@ fun NotesScreen(
     overlaySwipeAnimation: Boolean = true,
     onDownloadRemoteFile: (suspend (String) -> ByteArray?)? = null,
     isYandexSynced: Boolean = false,
-    classShareRepository: ClassShareRepository? = null
+    classShareRepository: ClassShareRepository? = null,
+    onNavigateToSchedule: ((weekOffset: Int, dayIndex: Int) -> Unit)? = null
 ) {
     val isTeacherMode = targetType == PreferencesRepository.TYPE_TEACHER
     var dropdownExpanded by remember { mutableStateOf(false) }
@@ -847,6 +848,19 @@ fun NotesScreen(
                                         Toast.makeText(context, "Запись восстановлена", Toast.LENGTH_SHORT).show()
                                     },
                                     onEdit = { noteToEdit = note },
+                                    onOpenSchedule = {
+                                        val parts = note.date.split("-")
+                                        if (parts.size == 3 && onNavigateToSchedule != null) {
+                                            val cellCal = java.util.Calendar.getInstance().apply {
+                                                set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt(), 0, 0, 0)
+                                                set(java.util.Calendar.MILLISECOND, 0)
+                                            }
+                                            val nav = resolveScheduleWeekOffset(cellCal, scheduleResponse?.weekStart, emptyList())
+                                            if (nav != null) {
+                                                onNavigateToSchedule(nav.first, nav.second)
+                                            }
+                                        }
+                                    },
                                     onDelete = {
                                         if (selectedFilter == "TRASH") {
                                             notesRepository.permanentlyDeleteNote(note.id)
@@ -1231,6 +1245,7 @@ private fun NoteItemCard(
     isTrash: Boolean = false,
     onRestore: () -> Unit = {},
     onEdit: () -> Unit,
+    onOpenSchedule: () -> Unit = {},
     onDelete: () -> Unit,
     onTransferToNextLesson: () -> Unit
 ) {
@@ -1251,6 +1266,7 @@ private fun NoteItemCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .clickable { onOpenSchedule() }
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             // Header Row: Type / Slot info + Date badge
@@ -1310,6 +1326,32 @@ private fun NoteItemCard(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Text with markdown and clickable links
+            val parsedText = MarkdownRenderer.parseMarkdown(note.text, linkify = true)
+            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            @Suppress("DEPRECATION")
+            androidx.compose.foundation.text.ClickableText(
+                text = parsedText,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 13.5.sp,
+                    lineHeight = 17.sp,
+                    color = if (isCompleted) colorScheme.outlineVariant else colorScheme.onSurface,
+                    textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                ),
+                onClick = { offset ->
+                    val urlAnnotation = parsedText.getStringAnnotations(tag = "URL", start = offset, end = offset).firstOrNull()
+                    if (urlAnnotation != null) {
+                        try {
+                            uriHandler.openUri(urlAnnotation.item)
+                        } catch (_: Exception) {}
+                    } else {
+                        onEdit()
+                    }
+                }
+            )
 
             val noteAttachments = note.attachments.orEmpty()
             if (noteAttachments.isNotEmpty()) {
@@ -1406,8 +1448,7 @@ private fun NoteItemCard(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val todayIso = NotesTimeHelper.getTodayIso()
-                    if (note.type == NoteType.HOMEWORK && !isCompleted && !note.transferPending && (isDebt || note.date == todayIso)) {
+                    if (note.type == NoteType.HOMEWORK && !isCompleted && !note.subject.isNullOrBlank() && !note.transferPending) {
                         // Transfer to next lesson button
                         Surface(
                             shape = RoundedCornerShape(8.dp),
@@ -1479,15 +1520,13 @@ private fun NoteItemCard(
                         }
                     }
 
-                    if (isTrash) {
-                        IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "Удалить",
-                                tint = colorScheme.error.copy(alpha = 0.8f),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                    IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Удалить",
+                            tint = colorScheme.error.copy(alpha = 0.8f),
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
                 }
             }

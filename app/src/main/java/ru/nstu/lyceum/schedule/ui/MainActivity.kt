@@ -945,6 +945,17 @@ class MainActivity : ComponentActivity() {
 
                                 2 -> NotesScreen(
                                     notesRepository = app.notesRepository,
+                                    onNavigateToSchedule = { weekOffset, dayIndex ->
+                                        if (weekOffset == 0) {
+                                            selectedDayIndex = dayIndex
+                                            currentTab = 0
+                                        } else {
+                                            selectedArchiveWeek = weekOffset
+                                            archiveDayIndex = dayIndex
+                                            loadArchive(weekOffset)
+                                            currentTab = 4
+                                        }
+                                    },
                                     classesList = classesList,
                                     teachersList = teachersList,
                                     targetType = targetType,

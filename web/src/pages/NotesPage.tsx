@@ -23,6 +23,7 @@ import {
 } from '../services/classShareService';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { toLocalDateIso } from '../utils/dateUtils';
+import { resolveScheduleWeekOffset } from '../utils/scheduleNav';
 import {
   findNextLessonInCurrentWeek,
   resolvePendingTransfers,
@@ -35,6 +36,11 @@ export const NotesPage: React.FC = () => {
   const targetName = usePreferencesStore((s) => s.targetName);
   const targetType = usePreferencesStore((s) => s.targetType);
   const loadSchedule = useScheduleStore((s) => s.loadSchedule);
+  const archiveWeeksList = useScheduleStore((s) => s.archiveWeeksList);
+  const setSelectedDayIndex = useScheduleStore((s) => s.setSelectedDayIndex);
+  const setSelectedArchiveWeek = useScheduleStore((s) => s.setSelectedArchiveWeek);
+  const setArchiveDayIndex = useScheduleStore((s) => s.setArchiveDayIndex);
+  const loadArchiveSchedule = useScheduleStore((s) => s.loadArchiveSchedule);
   const isTeacherMode = targetType === 'teacher';
   const currentSchedule = useScheduleStore((s) => s.currentSchedule);
   const studentSubgroup = usePreferencesStore((s) => s.studentSubgroup);
@@ -245,7 +251,7 @@ export const NotesPage: React.FC = () => {
           <div className="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-1.5 overflow-x-auto scrollbar-none">
             <button
               onClick={() => setFilterType('all')}
-              className={`flex-1 sm:flex-none flex items-center justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
                 filterType === 'all'
                   ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
                   : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -257,7 +263,7 @@ export const NotesPage: React.FC = () => {
             {!isTeacherMode && (
               <button
                 onClick={() => setFilterType('homework')}
-                className={`flex-1 sm:flex-none flex items-center justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+                className={`flex-1 sm:flex-initial flex items-center justify-center h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
                   filterType === 'homework'
                     ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
                     : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -269,7 +275,7 @@ export const NotesPage: React.FC = () => {
 
             <button
               onClick={() => setFilterType('note')}
-              className={`flex-1 sm:flex-none flex items-center justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
                 filterType === 'note'
                   ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
                   : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -281,7 +287,7 @@ export const NotesPage: React.FC = () => {
             {!isTeacherMode && (
               <button
                 onClick={() => setFilterType('debts')}
-                className={`flex-1 sm:flex-none justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-all border ${
+                className={`flex-1 sm:flex-initial justify-center h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
                   filterType === 'debts'
                     ? 'bg-red-500/20 border-red-500/50 text-red-600 dark:text-red-400 font-bold shadow-sm'
                     : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -303,7 +309,7 @@ export const NotesPage: React.FC = () => {
             )}
             <button
               onClick={() => setFilterType('trash')}
-              className={`flex-1 sm:flex-none justify-center h-8 px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1 transition-all border ${
+              className={`flex-1 sm:flex-initial justify-center h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all border ${
                 filterType === 'trash'
                   ? 'bg-[var(--md-surface-variant)] border-[var(--md-border)] text-[var(--md-text-primary)] font-bold shadow-sm'
                   : 'border-[var(--md-border)] text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/40'
@@ -316,6 +322,11 @@ export const NotesPage: React.FC = () => {
                 </span>
               )}
             </button>
+          </div>
+
+          <div className="flex items-center gap-2 ml-2 shrink-0">
+
+
           </div>
         </div>
         <div className="px-3 pb-2.5">
@@ -385,17 +396,7 @@ export const NotesPage: React.FC = () => {
                   }`}
                 >
                   {/* Header Row: Type / Subject on Left, Date on Right */}
-                  <div
-                    className="flex items-center justify-between gap-2 cursor-pointer"
-                    onClick={() => {
-                      if (!note.transferPending && note.date) {
-                        navigate(`/schedule?date=${note.date}`);
-                      } else {
-                        setEditingNote(note);
-                        setIsDialogOpen(true);
-                      }
-                    }}
-                  >
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
                         className={`font-bold text-sm truncate ${
@@ -429,6 +430,40 @@ export const NotesPage: React.FC = () => {
                         {formatDateWithDay(note.date)}
                       </span>
                     )}
+                  </div>
+
+                  {/* Note Body Text */}
+                  <div
+                    className="cursor-pointer"
+                    onClick={() => {
+                      const parts = note.date.split('-');
+                      if (parts.length === 3) {
+                        const cellCal = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                        const nav = resolveScheduleWeekOffset(cellCal, currentSchedule?.weekStart, archiveWeeksList);
+                        if (nav) {
+                          if (nav.weekOffset === 0) {
+                            setSelectedDayIndex(nav.dayIndex);
+                            loadSchedule();
+                            navigate('/schedule');
+                          } else {
+                            setSelectedArchiveWeek(nav.weekOffset);
+                            setArchiveDayIndex(nav.dayIndex);
+                            loadArchiveSchedule(nav.weekOffset);
+                            navigate('/archive');
+                          }
+                        }
+                      }
+                    }}
+                  >
+                    <p
+                      className={`text-[13.5px] leading-relaxed whitespace-pre-wrap ${
+                        note.isCompleted
+                          ? 'line-through text-[var(--md-text-muted)]'
+                          : 'text-[var(--md-text-primary)]'
+                      }`}
+                    >
+                      <LinkifiedText text={note.text} />
+                    </p>
                   </div>
 
                   {/* Attachments */}
@@ -477,7 +512,7 @@ export const NotesPage: React.FC = () => {
 
                     {/* Transfer Button (if debt) + Edit Button next to Delete Button */}
                     <div className="flex items-center gap-1">
-                      {note.type === 'homework' && !note.isCompleted && note.subject && !note.transferPending && (isPast || note.date === todayIso) && (
+                      {note.type === 'homework' && !note.isCompleted && note.subject && !note.transferPending && (
                         <button
                           onClick={() => {
                             const targetSg =
@@ -486,12 +521,13 @@ export const NotesPage: React.FC = () => {
                                 ? studentTechnologySubgroup
                                 : studentSubgroup);
 
+                            const searchFromDate = note.date > todayIso ? note.date : todayIso;
                             const nextInWeek = findNextLessonInCurrentWeek(
                               currentSchedule,
                               note.subject!,
                               targetSg,
-                              todayIso,
-                              note.date === todayIso ? note.lessonNum : null,
+                              searchFromDate,
+                              note.date === searchFromDate ? note.lessonNum : null,
                               false,
                               studentTechnologySubgroup,
                               isTeacherMode ? false : /^[5-8]/.test(targetName.trim())
@@ -554,15 +590,17 @@ export const NotesPage: React.FC = () => {
                         </button>
                       )}
 
-                      {filterType === 'trash' && (
-                        <button
-                          onClick={() => permanentlyDeleteNote(note.id)}
-                          className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                          title="Удалить навсегда"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                      <button
+                        onClick={() =>
+                          filterType === 'trash'
+                            ? permanentlyDeleteNote(note.id)
+                            : deleteNote(note.id)
+                        }
+                        className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                        title={filterType === 'trash' ? 'Удалить навсегда' : 'Удалить'}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 </div>

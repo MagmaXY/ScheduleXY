@@ -943,23 +943,7 @@ fun CalendarScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 2.5.dp)
-                                .clickable {
-                                if (!note.transferPending && note.date.isNotBlank()) {
-                                    val parts = note.date.split("-")
-                                    if (parts.size == 3) {
-                                        val cal = Calendar.getInstance().apply {
-                                            set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt(), 0, 0, 0)
-                                            set(Calendar.MILLISECOND, 0)
-                                        }
-                                        val nav = resolveScheduleWeekOffset(cal, currentSchedule?.weekStart, archiveWeeks)
-                                        if (nav != null) {
-                                            onNavigateToSchedule(nav.first, nav.second)
-                                            return@clickable
-                                        }
-                                    }
-                                }
-                                noteToEdit = note
-                            },
+                                .clickable { selectedDateString = note.date },
                             shape = RoundedCornerShape(10.dp),
                             colors = CardDefaults.outlinedCardColors(
                                 containerColor = if (isDebt) colorScheme.errorContainer.copy(alpha = 0.15f) else colorScheme.surface
@@ -1034,21 +1018,6 @@ fun CalendarScreen(
                                 }
 
                                 Spacer(modifier = Modifier.width(4.dp))
-
-                                IconButton(
-                                    onClick = {
-                                        notesRepository?.deleteNote(note.id)
-                                        Toast.makeText(context, "Запись удалена", Toast.LENGTH_SHORT).show()
-                                    },
-                                    modifier = Modifier.size(30.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.DeleteOutline,
-                                        contentDescription = "Удалить",
-                                        tint = colorScheme.error.copy(alpha = 0.75f),
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
                             }
                         }
                     }
@@ -1138,23 +1107,7 @@ fun CalendarScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 2.5.dp)
-                            .clickable {
-                                if (!note.transferPending && note.date.isNotBlank()) {
-                                    val parts = note.date.split("-")
-                                    if (parts.size == 3) {
-                                        val cal = Calendar.getInstance().apply {
-                                            set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt(), 0, 0, 0)
-                                            set(Calendar.MILLISECOND, 0)
-                                        }
-                                        val nav = resolveScheduleWeekOffset(cal, currentSchedule?.weekStart, archiveWeeks)
-                                        if (nav != null) {
-                                            onNavigateToSchedule(nav.first, nav.second)
-                                            return@clickable
-                                        }
-                                    }
-                                }
-                                noteToEdit = note
-                            },
+                            .clickable { selectedDateString = note.date },
                         shape = RoundedCornerShape(10.dp),
                         colors = CardDefaults.outlinedCardColors(
                             containerColor = if (isDebt) colorScheme.errorContainer.copy(alpha = 0.15f) else colorScheme.surface
@@ -1226,36 +1179,9 @@ fun CalendarScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colorScheme.onSurfaceVariant
                                 )
-
-                                Spacer(modifier = Modifier.height(2.dp))
-
-                                val parsedText = MarkdownRenderer.parseMarkdown(note.text)
-                                Text(
-                                    text = parsedText,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 12.sp,
-                                        textDecoration = if (note.isCompleted) androidx.compose.ui.text.style.TextDecoration.LineThrough else null
-                                    ),
-                                    color = if (note.isCompleted) colorScheme.outlineVariant else colorScheme.onSurfaceVariant
-                                )
                             }
 
                             Spacer(modifier = Modifier.width(4.dp))
-
-                            IconButton(
-                                onClick = {
-                                    notesRepository?.deleteNote(note.id)
-                                    Toast.makeText(context, "Запись удалена", Toast.LENGTH_SHORT).show()
-                                },
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.DeleteOutline,
-                                    contentDescription = "Удалить",
-                                    tint = colorScheme.error.copy(alpha = 0.75f),
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
                         }
                     }
                 }
