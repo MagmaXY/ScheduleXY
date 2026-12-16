@@ -570,6 +570,94 @@ fun SettingsDialog(
                 HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
                 Spacer(modifier = Modifier.height(14.dp))
 
+                // --- Профиль (Госуслуги · Моя школа) ---
+                val profileCtx = androidx.compose.ui.platform.LocalContext.current
+                val profilePrefs = remember { ru.nstu.lyceum.schedule.data.repository.PreferencesRepository(profileCtx) }
+                var showGosuslugiDialog by remember { mutableStateOf(false) }
+                var profileName by remember { mutableStateOf(profilePrefs.moodleFullName) }
+                var profileClass by remember { mutableStateOf(profilePrefs.moodleClassName) }
+                val isGosuslugiConnected = !profileClass.isNullOrBlank() && !profileName.isNullOrBlank()
+
+                Text(
+                    text = "Профиль",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        if (isGosuslugiConnected) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = profileName ?: "",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Класс ${profileClass} · Госуслуги",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colorScheme.primary
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = { showGosuslugiDialog = true },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp)
+                                ) {
+                                    Text("Перелогиниться", style = MaterialTheme.typography.labelSmall)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        profilePrefs.clearMoodleSession()
+                                        profileName = null
+                                        profileClass = null
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp)
+                                ) {
+                                    Text("Выйти", style = MaterialTheme.typography.labelSmall, color = colorScheme.error)
+                                }
+                            }
+                        } else {
+                            Button(
+                                onClick = { showGosuslugiDialog = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Войти через Госуслуги · Моя школа", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+
+                if (showGosuslugiDialog) {
+                    ru.nstu.lyceum.schedule.ui.components.GosuslugiLoginDialog(
+                        onSuccess = { fullName, className ->
+                            profilePrefs.saveGosuslugiSession(fullName, className)
+                            profileName = fullName
+                            profileClass = className
+                            showGosuslugiDialog = false
+                        },
+                        onDismiss = { showGosuslugiDialog = false }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
+                Spacer(modifier = Modifier.height(14.dp))
+
                 // --- Синхронизация с Яндекс Диском ---
                 Text(
                     text = "Синхронизация заметок и ДЗ",
