@@ -547,23 +547,49 @@ fun SettingsDialog(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    OutlinedTextField(
-                        value = passwordInput,
-                        onValueChange = { passwordInput = it },
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Введите пароль...", style = MaterialTheme.typography.bodyMedium, color = colorScheme.outline) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = colorScheme.onSurface,
-                            unfocusedTextColor = colorScheme.onSurface,
-                            focusedContainerColor = colorScheme.surface,
-                            unfocusedContainerColor = colorScheme.surface,
-                            cursorColor = colorScheme.primary,
-                            focusedBorderColor = colorScheme.primary,
-                            unfocusedBorderColor = colorScheme.outlineVariant
-                        ),
-                        singleLine = true,
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = passwordInput,
+                            onValueChange = { passwordInput = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Введите пароль...", style = MaterialTheme.typography.bodyMedium, color = colorScheme.outline) },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = colorScheme.onSurface,
+                                unfocusedTextColor = colorScheme.onSurface,
+                                focusedContainerColor = colorScheme.surface,
+                                unfocusedContainerColor = colorScheme.surface,
+                                cursorColor = colorScheme.primary,
+                                focusedBorderColor = colorScheme.primary,
+                                unfocusedBorderColor = colorScheme.outlineVariant
+                            ),
+                            singleLine = true,
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                        )
+                        Button(
+                            onClick = {
+                                onSettingsSaved(
+                                    passwordInput.trim(),
+                                    showPairs,
+                                    statusBarPairs,
+                                    ongoingStatusNotification,
+                                    overlaySwipe,
+                                    studentSubgroup,
+                                    studentTechSubgroup,
+                                    copyHw,
+                                    copyNotes
+                                )
+                                onDismiss()
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 14.dp)
+                        ) {
+                            Text("ОК", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))

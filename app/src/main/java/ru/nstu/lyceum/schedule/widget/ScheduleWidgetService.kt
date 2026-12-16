@@ -465,7 +465,7 @@ class ScheduleRemoteViewsFactory(private val context: Context) : RemoteViewsServ
                         }
                     }
 
-                    if (l1.subgroups.isEmpty()) {
+                    if (l1.subgroups.isEmpty() && allChanges.none { !it.isCancelledLesson }) {
                         views.setTextViewText(R.id.item_lsn_subject, "—")
                         views.setTextColor(R.id.item_lsn_subject, numColor)
                         views.setViewVisibility(R.id.item_lsn_room, View.GONE)
