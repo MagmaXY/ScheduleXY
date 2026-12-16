@@ -4,10 +4,10 @@ import { saveLocalAttachmentBlob, generateAttachmentId } from './noteFilesServic
 import { yandexSyncService } from './yandexSync';
 
 export const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL || 'https://grpsolitkhqzdmrswmfl.supabase.co';
+  import.meta.env.VITE_SUPABASE_URL || 'https://wftzrsghskbplyexgmvx.supabase.co';
 export const SUPABASE_ANON_KEY =
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdycHNvbGl0a2hxemRtcnN3bWZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMDU2MjEsImV4cCI6MjExMTg4MTYyMX0.CAoi2I_OeOwEVzKggI1rm9TIYZkDitiDXF1-JhsRbQo';
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndmdHpyc2doc2ticGx5ZXhnbXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MTg0NDYsImV4cCI6MjExMjk5NDQ0Nn0.w5mImq2BT7eAzRjgCPVjgcc1rDVBR-j5NjmYkKEWGak';
 
 const IMPORTED_IDS_KEY = 'lyceum_imported_shared_ids';
 const MOODLE_SESSION_KEY = 'lyceum_moodle_session';
@@ -62,7 +62,7 @@ export async function loginWithMoodle(
     throw new Error('Supabase не настроен');
   }
   const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
-  const res = await fetch(`${baseUrl}/functions/v1/moodle-auth`, {
+  const res = await fetch(`${baseUrl}/functions/v1/class-auth`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,

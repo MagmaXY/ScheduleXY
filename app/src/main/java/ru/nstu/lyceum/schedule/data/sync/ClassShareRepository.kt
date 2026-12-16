@@ -30,8 +30,8 @@ import java.util.concurrent.TimeUnit
  * Replace SUPABASE_URL and SUPABASE_ANON_KEY with your project credentials.
  */
 object SupabaseConfig {
-    const val SUPABASE_URL = "https://grpsolitkhqzdmrswmfl.supabase.co"
-    const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdycHNvbGl0a2hxemRtcnN3bWZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMDU2MjEsImV4cCI6MjExMTg4MTYyMX0.CAoi2I_OeOwEVzKggI1rm9TIYZkDitiDXF1-JhsRbQo"
+    const val SUPABASE_URL = "https://wftzrsghskbplyexgmvx.supabase.co"
+    const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndmdHpyc2doc2ticGx5ZXhnbXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MTg0NDYsImV4cCI6MjExMjk5NDQ0Nn0.w5mImq2BT7eAzRjgCPVjgcc1rDVBR-j5NjmYkKEWGak"
 
     fun isConfigured(): Boolean =
         !SUPABASE_URL.contains("YOUR_PROJECT_ID") &&
@@ -151,7 +151,7 @@ class ClassShareRepository(
     suspend fun loginWithGosuslugi(fullName: String, className: String): Result<MoodleAuthResponseDto> =
         withContext(Dispatchers.IO) {
             try {
-                val url = "${SupabaseConfig.SUPABASE_URL}/functions/v1/moodle-auth"
+                val url = "${SupabaseConfig.SUPABASE_URL}/functions/v1/class-auth"
                 val payload = mapOf(
                     "provider" to "gosuslugi",
                     "fullName" to fullName,
@@ -199,7 +199,7 @@ class ClassShareRepository(
                 return@withContext Result.failure(IllegalStateException("Supabase не настроен"))
             }
             val baseUrl = SupabaseConfig.SUPABASE_URL.trimEnd('/')
-            val url = "$baseUrl/functions/v1/moodle-auth"
+            val url = "$baseUrl/functions/v1/class-auth"
             val bodyJson = gson.toJson(mapOf("username" to username.trim(), "password" to password))
             try {
                 val request = Request.Builder()
