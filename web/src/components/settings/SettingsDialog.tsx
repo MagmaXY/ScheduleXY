@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import yandexDiskIcon from '../../assets/yandex_disk.png';
 import { usePreferencesStore, ThemePreset } from '../../store/preferencesStore';
 import { useNotesStore } from '../../store/notesStore';
 import { X, FileDown, FileUp, RefreshCw, Cloud, LogOut, Bell, BellOff } from 'lucide-react';
@@ -390,7 +391,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
           {/* Section: Yandex Disk Sync */}
           <div className="pt-2 border-t border-[var(--md-border-light)]">
             <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2 flex items-center justify-between">
-              <span>Синхронизация заметок и ДЗ</span>
+              <span>Яндекс Диск</span>
 
             </h4>
             <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50 space-y-2.5">
@@ -398,9 +399,11 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-500 font-bold text-xs">
-                        Я
-                      </div>
+                      <img
+                        src={yandexDiskIcon}
+                        alt="Яндекс Диск"
+                        className="w-7 h-7 rounded-full object-cover"
+                      />
                       <div>
                         <div className="text-xs font-bold text-[var(--md-text-primary)]">
                           {yandexState.username || 'Яндекс Аккаунт'}

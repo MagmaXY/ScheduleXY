@@ -642,7 +642,7 @@ fun SettingsDialog(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = if (isGosuslugiConnected) "Класс $profileClass" else "Не подключено",
+                                        text = if (isGosuslugiConnected) "Класс: $profileClass" else "Не подключено",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colorScheme.onSurfaceVariant,
                                         maxLines = 1
@@ -726,7 +726,7 @@ fun SettingsDialog(
 
                 // --- Синхронизация с Яндекс Диском ---
                 Text(
-                    text = "Синхронизация заметок и ДЗ",
+                    text = "Яндекс Диск",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = colorScheme.onSurfaceVariant
                 )
@@ -749,19 +749,13 @@ fun SettingsDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(id = ru.nstu.lyceum.schedule.R.drawable.ic_yandex_disk),
+                                    contentDescription = "Яндекс Диск",
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFE53935).copy(alpha = 0.16f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "Я",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = Color(0xFFE53935)
-                                    )
-                                }
+                                )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (isYandexConnected) (yandexUserLogin?.takeIf { it.isNotBlank() } ?: "Яндекс Диск") else "Яндекс Диск",
