@@ -65,8 +65,15 @@ object ShareLinkHelper {
         }
     }
 
+    private fun uuidToShort(uuid: String): String {
+        val hex = uuid.replace("-", "")
+        if (hex.length != 32) return uuid
+        val bytes = ByteArray(16) { i -> hex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
+        return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+    }
+
     fun buildShareText(note: ScheduleNote, shortId: String? = null): String {
-        val code = shortId ?: encode(note)
+        val code = shortId?.let { uuidToShort(it) } ?: encode(note)
         val url = "https://magmaxy.github.io/ScheduleXY/#/s/$code"
         val datePart = note.date.split("-").let {
             if (it.size == 3) "${it[2]}.${it[1]}" else note.date
@@ -84,7 +91,7 @@ object ShareLinkHelper {
             }
             "📝 $slotLabel ($datePart · ${note.targetName})"
         }
-        return "$header\n${note.text}\n\nДобавить в ScheduleXY:\n$url"
+        return "$header\n${note.text}\n\n#ScheduleXY\n$url"
     }
 
     private suspend fun trySaveToSupabase(note: ScheduleNote): String? = withContext(Dispatchers.IO) {

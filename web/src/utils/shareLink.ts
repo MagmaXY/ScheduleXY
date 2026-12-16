@@ -57,8 +57,36 @@ export function decodeSharedNote(encoded: string): SharedNotePayload | null {
   }
 }
 
+function uuidToShort(uuid: string): string {
+  const hex = uuid.replace(/-/g, '');
+  if (hex.length !== 32) return uuid;
+  let bin = '';
+  for (let i = 0; i < 32; i += 2) {
+    bin += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function shortToUuid(short: string): string {
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(short)) {
+    return short;
+  }
+  try {
+    const pad = short.length % 4 === 0 ? '' : '='.repeat(4 - (short.length % 4));
+    const bin = atob(short.replace(/-/g, '+').replace(/_/g, '/') + pad);
+    if (bin.length !== 16) return short;
+    let hex = '';
+    for (let i = 0; i < 16; i++) {
+      hex += bin.charCodeAt(i).toString(16).padStart(2, '0');
+    }
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  } catch {
+    return short;
+  }
+}
+
 export function buildShareMessage(note: ScheduleNote, shortId?: string): { url: string; text: string } {
-  const code = shortId || encodeSharedNote(note);
+  const code = shortId ? uuidToShort(shortId) : encodeSharedNote(note);
   const url = `https://magmaxy.github.io/ScheduleXY/#/s/${code}`;
   const datePart = note.date ? note.date.split('-').reverse().slice(0, 2).join('.') : '';
   const lessonPart = note.lessonNum ? `, ${note.lessonNum} ур.` : '';
@@ -82,7 +110,7 @@ export function buildShareMessage(note: ScheduleNote, shortId?: string): { url: 
     header = `📝 ${slotLabel} ${noteMeta}`;
   }
 
-  const text = `${header}\n${note.text}\n\nДобавить в ScheduleXY:\n${url}`;
+  const text = `${header}\n${note.text}\n\n#ScheduleXY\n${url}`;
   return { url, text };
 }
 
@@ -128,8 +156,9 @@ export async function resolveSharedNote(code: string): Promise<SharedNotePayload
   const inline = decodeSharedNote(code);
   if (inline) return inline;
   try {
+    const lookupId = shortToUuid(code.trim());
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/shared_notes?id=eq.${encodeURIComponent(code.trim())}&select=*`,
+      `${SUPABASE_URL}/rest/v1/shared_notes?id=eq.${encodeURIComponent(lookupId)}&select=*`,
       {
         headers: {
           apikey: SUPABASE_ANON_KEY,

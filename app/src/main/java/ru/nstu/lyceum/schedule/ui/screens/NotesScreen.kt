@@ -994,36 +994,7 @@ fun NotesScreen(
         )
     }
 
-    if (showMoodleLoginDialog && classShareRepository != null) {
-        ru.nstu.lyceum.schedule.ui.components.GosuslugiLoginDialog(
-            onSuccess = { fullName, className ->
-                showMoodleLoginDialog = false
-                screenScope.launch {
-                    val authRes = classShareRepository.loginWithGosuslugi(fullName, className)
-                    if (authRes.isFailure) {
-                        classShareRepository.saveGosuslugiSession(fullName, className)
-                    }
-                    Toast.makeText(context, "Госуслуги: $fullName ($className)", Toast.LENGTH_SHORT).show()
-                    val noteToShare = pendingShareNote
-                    pendingShareNote = null
-                    if (noteToShare != null && classShareRepository.canShareToClass(noteToShare.targetName)) {
-                        sharingNoteId = noteToShare.id
-                        val shareRes = classShareRepository.shareNoteWithClass(noteToShare)
-                        sharingNoteId = null
-                        shareRes.onSuccess {
-                            Toast.makeText(context, "Опубликовано для ${noteToShare.targetName} на 3 недели", Toast.LENGTH_SHORT).show()
-                        }.onFailure { err ->
-                            Toast.makeText(context, err.message ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            },
-            onDismiss = {
-                showMoodleLoginDialog = false
-                pendingShareNote = null
-            }
-        )
-    }
+
 }
 
 @Composable
