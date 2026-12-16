@@ -600,19 +600,13 @@ fun SettingsDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(id = ru.nstu.lyceum.schedule.R.drawable.ic_moya_shkola),
+                                    contentDescription = "Моя школа",
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF0065B1).copy(alpha = 0.16f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "Г",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = Color(0xFF0065B1)
-                                    )
-                                }
+                                )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (isGosuslugiConnected) (profileName ?: "Моя школа") else "Моя школа",
