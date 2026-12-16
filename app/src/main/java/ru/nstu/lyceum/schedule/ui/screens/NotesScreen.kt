@@ -1026,39 +1026,29 @@ fun NotesScreen(
     }
 
     if (showMoodleLoginDialog && classShareRepository != null) {
-        MoodleLoginDialog(
-            isLoading = isMoodleLoggingIn,
-            onLogin = { username, password ->
-                isMoodleLoggingIn = true
-                screenScope.launch {
-                    val res = classShareRepository.loginWithMoodle(username, password)
-                    isMoodleLoggingIn = false
-                    res.onSuccess { auth ->
-                        showMoodleLoginDialog = false
-                        val roleLabel = if (auth.appRole == "teacher") "Учитель" else "Класс ${auth.className}"
-                        Toast.makeText(context, "СДО подключено: $roleLabel", Toast.LENGTH_SHORT).show()
-                        val noteToShare = pendingShareNote
-                        pendingShareNote = null
-                        if (noteToShare != null && classShareRepository.canShareToClass(noteToShare.targetName)) {
-                            sharingNoteId = noteToShare.id
-                            val shareRes = classShareRepository.shareNoteWithClass(noteToShare)
-                            sharingNoteId = null
-                            shareRes.onSuccess {
-                                Toast.makeText(context, "Опубликовано для ${noteToShare.targetName} на 3 недели", Toast.LENGTH_SHORT).show()
-                            }.onFailure { err ->
-                                Toast.makeText(context, err.message ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
-                            }
+        ru.nstu.lyceum.schedule.ui.components.GosuslugiLoginDialog(
+            onSuccess = { fullName, className ->
+                classShareRepository.saveGosuslugiSession(fullName, className)
+                showMoodleLoginDialog = false
+                Toast.makeText(context, "Госуслуги: $fullName ($className)", Toast.LENGTH_SHORT).show()
+                val noteToShare = pendingShareNote
+                pendingShareNote = null
+                if (noteToShare != null && classShareRepository.canShareToClass(noteToShare.targetName)) {
+                    screenScope.launch {
+                        sharingNoteId = noteToShare.id
+                        val shareRes = classShareRepository.shareNoteWithClass(noteToShare)
+                        sharingNoteId = null
+                        shareRes.onSuccess {
+                            Toast.makeText(context, "Опубликовано для ${noteToShare.targetName} на 3 недели", Toast.LENGTH_SHORT).show()
+                        }.onFailure { err ->
+                            Toast.makeText(context, err.message ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
                         }
-                    }.onFailure { err ->
-                        Toast.makeText(context, err.message ?: "Ошибка входа в СДО", Toast.LENGTH_LONG).show()
                     }
                 }
             },
             onDismiss = {
-                if (!isMoodleLoggingIn) {
-                    showMoodleLoginDialog = false
-                    pendingShareNote = null
-                }
+                showMoodleLoginDialog = false
+                pendingShareNote = null
             }
         )
     }

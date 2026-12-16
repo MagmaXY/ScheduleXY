@@ -119,6 +119,16 @@ class PreferencesRepository(context: Context) {
         get() = prefs.getLong(KEY_MOODLE_EXPIRES_AT, 0L)
         set(value) = prefs.edit().putLong(KEY_MOODLE_EXPIRES_AT, value).apply()
 
+    fun saveGosuslugiSession(fullName: String, className: String) {
+        prefs.edit()
+            .putString(KEY_MOODLE_JWT, "gosuslugi_verified")
+            .putString(KEY_MOODLE_CLASS, className)
+            .putString(KEY_MOODLE_ROLE, "student")
+            .putString(KEY_MOODLE_FULL_NAME, fullName)
+            .putLong(KEY_MOODLE_EXPIRES_AT, Long.MAX_VALUE)
+            .apply()
+    }
+
     fun clearMoodleSession() {
         prefs.edit()
             .remove(KEY_MOODLE_JWT)

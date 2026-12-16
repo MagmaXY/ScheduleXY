@@ -148,6 +148,10 @@ class ClassShareRepository(
         return !lockedClass.isNullOrBlank() && lockedClass.equals(targetClass.trim(), ignoreCase = true)
     }
 
+    fun saveGosuslugiSession(fullName: String, className: String) {
+        preferencesRepository.saveGosuslugiSession(fullName, className)
+    }
+
     fun logoutMoodle() {
         preferencesRepository.clearMoodleSession()
     }
