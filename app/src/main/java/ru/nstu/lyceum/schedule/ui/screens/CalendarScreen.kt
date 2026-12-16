@@ -1015,18 +1015,6 @@ fun CalendarScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colorScheme.onSurfaceVariant
                                     )
-
-                                    Spacer(modifier = Modifier.height(2.dp))
-
-                                    val parsedText = MarkdownRenderer.parseMarkdown(note.text)
-                                    Text(
-                                        text = parsedText,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 12.sp,
-                                            textDecoration = if (note.isCompleted) androidx.compose.ui.text.style.TextDecoration.LineThrough else null
-                                        ),
-                                        color = if (note.isCompleted) colorScheme.outlineVariant else colorScheme.onSurfaceVariant
-                                    )
                                 }
 
                                 Spacer(modifier = Modifier.width(4.dp))
