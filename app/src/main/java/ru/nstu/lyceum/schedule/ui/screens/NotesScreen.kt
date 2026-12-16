@@ -590,7 +590,6 @@ fun NotesScreen(
                             )
                         }
 
-                        val completedCount = if (selectedFilter == "TRASH") 0 else currentTargetNotes.count { it.isCompleted && !it.isDeleted }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!isTeacherMode && classShareRepository != null && targetName.isNotBlank()) {
                                 IconButton(
@@ -640,19 +639,6 @@ fun NotesScreen(
                                 }
                             }
 
-                            if (completedCount > 0) {
-                                Text(
-                                    text = "Очистить сделанные",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                    color = colorScheme.primary,
-                                    modifier = Modifier
-                                        .clickable {
-                                            notesRepository.cleanupOldCompleted(olderThanDays = 0)
-                                            Toast.makeText(context, "Выполненные записи удалены", Toast.LENGTH_SHORT).show()
-                                        }
-                                        .padding(vertical = 4.dp, horizontal = 6.dp)
-                                )
-                            }
                         }
                     }
 

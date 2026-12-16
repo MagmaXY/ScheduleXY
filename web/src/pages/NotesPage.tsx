@@ -46,7 +46,6 @@ export const NotesPage: React.FC = () => {
   const permanentlyDeleteNote = useNotesStore((s) => s.permanentlyDeleteNote);
   const emptyTrash = useNotesStore((s) => s.emptyTrash);
   const toggleCompleted = useNotesStore((s) => s.toggleCompleted);
-  const cleanupOldCompleted = useNotesStore((s) => s.cleanupOldCompleted);
   const transferHomework = useNotesStore((s) => s.transferHomework);
   const markTransferPending = useNotesStore((s) => s.markTransferPending);
   const updateNotes = useNotesStore((s) => s.updateNotes);
@@ -79,7 +78,6 @@ export const NotesPage: React.FC = () => {
   // Target-filtered notes
   const targetNotes = notes.filter((n) => n.targetName === targetName);
   const trashCount = targetNotes.filter((n) => Boolean(n.deletedAt || n.deleted)).length;
-  const completedCount = targetNotes.filter((n) => !n.deletedAt && !n.deleted && n.isCompleted).length;
 
   const formatDateWithDay = (dateStr: string): string => {
     try {
@@ -321,14 +319,6 @@ export const NotesPage: React.FC = () => {
               </button>
             )}
 
-            {completedCount > 0 && (
-              <button
-                onClick={() => cleanupOldCompleted(0)}
-                className="text-xs text-[var(--nika-subject)] hover:underline whitespace-nowrap font-medium"
-              >
-                Очистить сделанные
-              </button>
-            )}
           </div>
         </div>
         <div className="px-3 pb-2.5">
