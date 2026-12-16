@@ -992,8 +992,9 @@ fun ScheduleScreen(
                                         .align(Alignment.TopEnd)
                                         .padding(end = 6.dp, top = 40.dp)
                                 ) {
+                                    var dayNoteMenuExpanded by remember { mutableStateOf(false) }
                                     IconButton(
-                                        onClick = { noteMenuExpanded = true },
+                                        onClick = { dayNoteMenuExpanded = true },
                                         modifier = Modifier.size(36.dp)
                                     ) {
                                         Icon(
@@ -1005,15 +1006,15 @@ fun ScheduleScreen(
                                     }
 
                                     DropdownMenu(
-                                        expanded = noteMenuExpanded,
-                                        onDismissRequest = { noteMenuExpanded = false },
+                                        expanded = dayNoteMenuExpanded,
+                                        onDismissRequest = { dayNoteMenuExpanded = false },
                                         modifier = Modifier.background(colorScheme.surfaceContainerHigh)
                                     ) {
                                         if (!isTeacherMode) {
                                             DropdownMenuItem(
                                                 text = { Text("Записать ДЗ", style = MaterialTheme.typography.bodyMedium) },
                                                 onClick = {
-                                                    noteMenuExpanded = false
+                                                    dayNoteMenuExpanded = false
                                                     dialogTargetDayIndex = dayIdx
                                                     dialogDefaultType = NoteType.HOMEWORK
                                                     dialogDefaultLessonNum = null
