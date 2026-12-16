@@ -590,7 +590,7 @@ fun NotesScreen(
                             )
                         }
 
-                        val completedCount = currentTargetNotes.count { it.isCompleted && !it.isDeleted }
+                        val completedCount = if (selectedFilter == "TRASH") 0 else currentTargetNotes.count { it.isCompleted && !it.isDeleted && it.date >= todayIso }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!isTeacherMode && classShareRepository != null && targetName.isNotBlank()) {
                                 IconButton(
