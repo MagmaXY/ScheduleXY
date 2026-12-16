@@ -1014,13 +1014,16 @@ fun NotesScreen(
     if (showMoodleLoginDialog && classShareRepository != null) {
         ru.nstu.lyceum.schedule.ui.components.GosuslugiLoginDialog(
             onSuccess = { fullName, className ->
-                classShareRepository.saveGosuslugiSession(fullName, className)
                 showMoodleLoginDialog = false
-                Toast.makeText(context, "Госуслуги: $fullName ($className)", Toast.LENGTH_SHORT).show()
-                val noteToShare = pendingShareNote
-                pendingShareNote = null
-                if (noteToShare != null && classShareRepository.canShareToClass(noteToShare.targetName)) {
-                    screenScope.launch {
+                screenScope.launch {
+                    val authRes = classShareRepository.loginWithGosuslugi(fullName, className)
+                    if (authRes.isFailure) {
+                        classShareRepository.saveGosuslugiSession(fullName, className)
+                    }
+                    Toast.makeText(context, "Госуслуги: $fullName ($className)", Toast.LENGTH_SHORT).show()
+                    val noteToShare = pendingShareNote
+                    pendingShareNote = null
+                    if (noteToShare != null && classShareRepository.canShareToClass(noteToShare.targetName)) {
                         sharingNoteId = noteToShare.id
                         val shareRes = classShareRepository.shareNoteWithClass(noteToShare)
                         sharingNoteId = null

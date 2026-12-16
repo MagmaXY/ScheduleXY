@@ -302,7 +302,35 @@ serve(async (req: Request) => {
   }
 
   try {
-    const { username, password } = await req.json();
+    const body = await req.json();
+    const { username, password, provider, fullName: gFullName, className: gClassName } = body;
+    if (provider === "gosuslugi") {
+      if (!gClassName || !gFullName) {
+        return jsonResponse({ error: "Не указаны ФИО или класс" }, 400);
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      const expSec = nowSec + 365 * 24 * 60 * 60;
+      const jwt = await signJwt(
+        {
+          sub: `gosuslugi_${String(gClassName)}_${String(gFullName).slice(0, 24)}`,
+          aud: "authenticated",
+          role: "authenticated",
+          app_role: "student",
+          class_name: String(gClassName),
+          full_name: String(gFullName),
+          iat: nowSec,
+          exp: expSec,
+        },
+        jwtSecret
+      );
+      return jsonResponse({
+        token: jwt,
+        class_name: String(gClassName),
+        app_role: "student",
+        full_name: String(gFullName),
+        expires_at: expSec * 1000,
+      });
+    }
     if (!username || !password) {
       return jsonResponse({ error: "Введите логин и пароль СДО" }, 400);
     }

@@ -148,6 +148,43 @@ class ClassShareRepository(
         return !lockedClass.isNullOrBlank() && lockedClass.equals(targetClass.trim(), ignoreCase = true)
     }
 
+    suspend fun loginWithGosuslugi(fullName: String, className: String): Result<MoodleAuthResponseDto> =
+        withContext(Dispatchers.IO) {
+            try {
+                val url = "${SupabaseConfig.SUPABASE_URL}/functions/v1/moodle-auth"
+                val payload = mapOf(
+                    "provider" to "gosuslugi",
+                    "fullName" to fullName,
+                    "className" to className
+                )
+                val req = Request.Builder()
+                    .url(url)
+                    .header("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
+                    .header("Authorization", "Bearer ${SupabaseConfig.SUPABASE_ANON_KEY}")
+                    .header("Content-Type", "application/json")
+                    .post(gson.toJson(payload).toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    val raw = resp.body?.string() ?: ""
+                    if (!resp.isSuccessful) {
+                        val errMsg = try {
+                            gson.fromJson(raw, Map::class.java)["error"] as? String
+                        } catch (_: Exception) { null }
+                        return@withContext Result.failure(IllegalStateException(errMsg ?: "HTTP ${resp.code}"))
+                    }
+                    val dto = gson.fromJson(raw, MoodleAuthResponseDto::class.java)
+                    preferencesRepository.moodleJwt = dto.token
+                    preferencesRepository.moodleClassName = dto.className
+                    preferencesRepository.moodleRole = dto.appRole
+                    preferencesRepository.moodleFullName = dto.fullName
+                    preferencesRepository.moodleExpiresAt = dto.expiresAt ?: Long.MAX_VALUE
+                    Result.success(dto)
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
     fun saveGosuslugiSession(fullName: String, className: String) {
         preferencesRepository.saveGosuslugiSession(fullName, className)
     }
@@ -188,7 +225,7 @@ class ClassShareRepository(
                     preferencesRepository.moodleClassName = dto.className
                     preferencesRepository.moodleRole = dto.appRole ?: "student"
                     preferencesRepository.moodleFullName = dto.fullName
-                    preferencesRepository.moodleExpiresAt = dto.expiresAt
+                    preferencesRepository.moodleExpiresAt = dto.expiresAt ?: Long.MAX_VALUE
                         ?: (System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000)
                     Result.success(dto)
                 }
