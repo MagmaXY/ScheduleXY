@@ -521,34 +521,49 @@ class ScheduleRemoteViewsFactory(private val context: Context) : RemoteViewsServ
                         }
                     } else {
                         // Render subgroups of unified pair
-                        val sg1 = l1.subgroups[0]
-                        val sgChange1 = findWidgetChangeForSubgroup(sg1, allChanges, l1.subgroups)
-                        val (isCancelled1, isReplaced1) = evaluateWidgetSubgroupChange(sg1, allChanges, l1.subgroups)
-                        renderSubgroup(
-                            views = views,
-                            subjectViewId = R.id.item_lsn_subject,
-                            subViewId = R.id.item_lsn_sub,
-                            roomViewId = R.id.item_lsn_room,
-                            sg = sg1,
-                            sgChange = sgChange1,
-                            isCancelled = isCancelled1,
-                            isReplaced = isReplaced1,
-                            lessonDefaultSubj = l1.displaySubject,
-                            isTeacherMode = isTeacherMode,
-                            subjColor = subjColor,
-                            changeColor = changeColor,
-                            cancelColor = cancelColor,
-                            teacherColor = teacherColor,
-                            groupColor = groupColor,
-                            roomColor = roomColor,
-                            classColor = classColor
-                        )
+                        val baseSgs = if (l1.subgroups.isEmpty() && allChanges.isNotEmpty()) {
+                            allChanges.filter { !it.isCancelledLesson }.map { c ->
+                                Subgroup(
+                                    label = c.group ?: c.subgroup ?: c.label,
+                                    subject = c.subject,
+                                    teacher = c.teacher,
+                                    room = c.room,
+                                    className = c.className
+                                )
+                            }
+                        } else {
+                            l1.subgroups
+                        }
+                        if (baseSgs.isNotEmpty()) {
+                            val sg1 = baseSgs[0]
+                            val sgChange1 = findWidgetChangeForSubgroup(sg1, allChanges, baseSgs)
+                            val (isCancelled1, isReplaced1) = evaluateWidgetSubgroupChange(sg1, allChanges, baseSgs)
+                            renderSubgroup(
+                                views = views,
+                                subjectViewId = R.id.item_lsn_subject,
+                                subViewId = R.id.item_lsn_sub,
+                                roomViewId = R.id.item_lsn_room,
+                                sg = sg1,
+                                sgChange = sgChange1,
+                                isCancelled = isCancelled1,
+                                isReplaced = isReplaced1,
+                                lessonDefaultSubj = l1.displaySubject,
+                                isTeacherMode = isTeacherMode,
+                                subjColor = subjColor,
+                                changeColor = changeColor,
+                                cancelColor = cancelColor,
+                                teacherColor = teacherColor,
+                                groupColor = groupColor,
+                                roomColor = roomColor,
+                                classColor = classColor
+                            )
+                        }
 
-                        if (l1.subgroups.size > 1) {
+                        if (baseSgs.size > 1) {
                             views.setViewVisibility(R.id.item_sg2_container, View.VISIBLE)
-                            val sg2 = l1.subgroups[1]
-                            val sgChange2 = findWidgetChangeForSubgroup(sg2, allChanges, l1.subgroups)
-                            val (isCancelled2, isReplaced2) = evaluateWidgetSubgroupChange(sg2, allChanges, l1.subgroups)
+                            val sg2 = baseSgs[1]
+                            val sgChange2 = findWidgetChangeForSubgroup(sg2, allChanges, baseSgs)
+                            val (isCancelled2, isReplaced2) = evaluateWidgetSubgroupChange(sg2, allChanges, baseSgs)
                             renderSubgroup(
                                 views = views,
                                 subjectViewId = R.id.item_lsn_subject_2,
