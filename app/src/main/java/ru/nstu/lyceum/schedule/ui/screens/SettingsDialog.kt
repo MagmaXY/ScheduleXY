@@ -579,7 +579,7 @@ fun SettingsDialog(
                 val isGosuslugiConnected = !profileClass.isNullOrBlank() && !profileName.isNullOrBlank()
 
                 Text(
-                    text = "Профиль",
+                    text = "Моя школа",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = colorScheme.onSurfaceVariant
                 )
@@ -590,53 +590,99 @@ fun SettingsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        if (isGosuslugiConnected) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF0065B1).copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Г",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = Color(0xFF0065B1)
+                                    )
+                                }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = profileName ?: "",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = colorScheme.onSurface
+                                        text = if (isGosuslugiConnected) (profileName ?: "Моя школа") else "Моя школа",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Класс ${profileClass} · Госуслуги",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colorScheme.primary
+                                        text = if (isGosuslugiConnected) "Класс $profileClass" else "Не подключено",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onSurfaceVariant,
+                                        maxLines = 1
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
-                                    onClick = { showGosuslugiDialog = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp)
-                                ) {
-                                    Text("Перелогиниться", style = MaterialTheme.typography.labelSmall)
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        profilePrefs.clearMoodleSession()
-                                        profileName = null
-                                        profileClass = null
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp)
-                                ) {
-                                    Text("Выйти", style = MaterialTheme.typography.labelSmall, color = colorScheme.error)
+
+                            if (isGosuslugiConnected) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color.Transparent,
+                                        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { showGosuslugiDialog = true }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.Sync,
+                                                contentDescription = "Перелогиниться",
+                                                tint = colorScheme.onSurface,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color.Transparent,
+                                        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                profilePrefs.clearMoodleSession()
+                                                profileName = null
+                                                profileClass = null
+                                            }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                                contentDescription = "Выйти",
+                                                tint = Color(0xFFE53935),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                        } else {
+                        }
+                        if (!isGosuslugiConnected) {
+                            Spacer(modifier = Modifier.height(8.dp))
                             Button(
                                 onClick = { showGosuslugiDialog = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Войти через Госуслуги · Моя школа", style = MaterialTheme.typography.labelMedium)
+                                Text("Войти через Госуслуги", style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }

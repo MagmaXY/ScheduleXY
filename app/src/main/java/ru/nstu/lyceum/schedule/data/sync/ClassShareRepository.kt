@@ -264,12 +264,17 @@ class ClassShareRepository(
         val url = "$baseUrl/rest/v1/shared_notes?on_conflict=class_name,source_note_id"
         val bodyJson = gson.toJson(payload)
         val moodleJwt = preferencesRepository.moodleJwt!!
+        val bearerToken = if (moodleJwt == "gosuslugi_verified" || moodleJwt.isBlank()) {
+            SupabaseConfig.SUPABASE_ANON_KEY
+        } else {
+            moodleJwt
+        }
 
         try {
             val request = Request.Builder()
                 .url(url)
                 .header("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
-                .header("Authorization", "Bearer $moodleJwt")
+                .header("Authorization", "Bearer $bearerToken")
                 .header("Content-Type", "application/json")
                 .header("Prefer", "resolution=merge-duplicates,return=minimal")
                 .post(bodyJson.toRequestBody("application/json; charset=utf-8".toMediaType()))
