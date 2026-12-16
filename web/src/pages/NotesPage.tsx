@@ -550,7 +550,7 @@ export const NotesPage: React.FC = () => {
                               setSharingNoteId(null);
                             }
                           }}
-                          className="p-1.5 rounded-lg text-[var(--nika-subject)] hover:bg-[var(--nika-subject)]/10 transition-colors disabled:opacity-50"
+                          className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)] transition-colors disabled:opacity-50"
                           title="Поделиться с классом"
                         >
                           <Share2 className={`w-4 h-4 ${sharingNoteId === note.id ? 'animate-pulse' : ''}`} />
