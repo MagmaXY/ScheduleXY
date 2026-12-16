@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ru.nstu.lyceum.schedule",
+      "sha256_cert_fingerprints": [
+        "D9:FC:B8:34:65:98:3B:72:A7:D7:CB:2D:C4:03:26:22:8D:81:06:05:5A:42:C9:5F:B5:75:3F:0F:70:B2:13:A5"
+      ]
+    }
+  }
+]

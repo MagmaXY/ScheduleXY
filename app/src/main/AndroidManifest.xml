@@ -38,6 +38,17 @@
                     android:scheme="ru.nstu.lyceum.schedule"
                     android:host="oauth" />
             </intent-filter>
+
+            <!-- App Links for shared notes (https://magmaxy.github.io/ScheduleXY/) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="magmaxy.github.io"
+                    android:pathPrefix="/ScheduleXY" />
+            </intent-filter>
         </activity>
 
         <!-- MagmaXY Launcher Alias (Magma Logo) -->
