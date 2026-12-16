@@ -150,6 +150,7 @@ export const App: React.FC = () => {
             <Route path="/" element={<SchedulePage realtimeState={realtimeState} />} />
             <Route path="/schedule" element={<SchedulePage realtimeState={realtimeState} />} />
             <Route path="/notes" element={<NotesPage />} />
+            <Route path="/s/:code" element={<NotesPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/freerooms" element={<FreeRoomsPage realtimeState={realtimeState} />} />
             <Route path="/archive" element={<ArchivePage />} />

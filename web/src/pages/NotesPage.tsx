@@ -5,7 +5,9 @@ import { useScheduleStore } from '../store/scheduleStore';
 import { TargetSelector } from '../components/schedule/TargetSelector';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
-import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RefreshCw, RotateCcw } from 'lucide-react';
+import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RotateCcw } from 'lucide-react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { shareNoteViaSystem, decodeSharedNote } from '../utils/shareLink';
 import { ScheduleNote } from '../types/notes';
 import { downloadAttachment, formatFileSize } from '../services/noteFilesService';
 import { yandexSyncService } from '../services/yandexSync';
@@ -49,6 +51,34 @@ export const NotesPage: React.FC = () => {
   const transferHomework = useNotesStore((s) => s.transferHomework);
   const markTransferPending = useNotesStore((s) => s.markTransferPending);
   const updateNotes = useNotesStore((s) => s.updateNotes);
+
+  const { code: sharedCode } = useParams<{ code?: string }>();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!sharedCode) return;
+    const payload = decodeSharedNote(sharedCode);
+    if (!payload) {
+      navigate('/notes', { replace: true });
+      return;
+    }
+    const kind = payload.tp === 'homework' ? 'ДЗ' : 'Заметка';
+    const subj = payload.s ? ` (${payload.s})` : '';
+    if (window.confirm(`Добавить ${kind}${subj} на ${payload.d}?\n\n${payload.txt}`)) {
+      addNote({
+        targetName: payload.t,
+        type: payload.tp,
+        subject: payload.s,
+        subgroup: payload.sg,
+        date: payload.d,
+        slotType: payload.st,
+        lessonNum: payload.ln,
+        text: payload.txt,
+        isCompleted: false,
+      });
+    }
+    navigate('/notes', { replace: true });
+  }, [sharedCode, addNote, navigate]);
 
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [editingNote, setEditingNote] = useState<ScheduleNote | null>(null);
@@ -282,42 +312,7 @@ export const NotesPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 ml-2 shrink-0">
-            {!isTeacherMode && targetName && (
-              <button
-                type="button"
-                disabled={isCheckingClassNotes}
-                onClick={async () => {
-                  if (!isMoodleAuthenticated()) {
-                    setShowMoodleModal(true);
-                    return;
-                  }
-                  if (!canShareToClass(targetName)) {
-                    const session = getMoodleSession();
-                    alert(`Вы можете скачивать ДЗ только своего класса (${session?.class_name || 'не определён'})`);
-                    return;
-                  }
-                  setIsCheckingClassNotes(true);
-                  try {
-                    const fresh = await fetchNewNotesForClass(targetName);
-                    if (fresh.length === 0) {
-                      alert(`Новых записей для ${targetName} нет`);
-                    } else {
-                      setSelectedSharedIds(new Set(fresh.map((n) => n.source_note_id)));
-                      setIncomingSharedNotes(fresh);
-                    }
-                  } catch (err: any) {
-                    alert(err?.message || 'Ошибка обновления');
-                  } finally {
-                    setIsCheckingClassNotes(false);
-                  }
-                }}
-                className="h-8 px-2 rounded-lg text-xs font-medium text-[var(--nika-subject)] hover:bg-[var(--md-surface-variant)]/60 flex items-center gap-1 transition-colors disabled:opacity-50"
-                title="Обновить ДЗ и заметки класса из общей базы"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isCheckingClassNotes ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">Обновить</span>
-              </button>
-            )}
+
 
           </div>
         </div>
@@ -525,29 +520,17 @@ export const NotesPage: React.FC = () => {
                         </button>
                       )}
 
-                      {!isTeacherMode && isYandexAuthorized && (
+                      {!isTeacherMode && filterType !== 'trash' && (
                         <button
                           type="button"
-                          disabled={sharingNoteId === note.id}
                           onClick={async () => {
-                            if (!isMoodleAuthenticated()) {
-                              setPendingShareNote(note);
-                              setShowMoodleModal(true);
-                              return;
-                            }
-                            if (!canShareToClass(note.targetName)) {
-                              const session = getMoodleSession();
-                              alert(`Вы можете делиться ДЗ только со своим классом (${session?.class_name || 'не определён'})`);
-                              return;
-                            }
-                            setSharingNoteId(note.id);
                             try {
-                              await shareNoteWithClass(note);
-                              alert(`Опубликовано для ${note.targetName} на 3 недели`);
+                              const res = await shareNoteViaSystem(note);
+                              if (res === 'copied') {
+                                alert('Ссылка и текст ДЗ скопированы!');
+                              }
                             } catch (err: any) {
-                              alert(err?.message || 'Ошибка публикации');
-                            } finally {
-                              setSharingNoteId(null);
+                              alert(err?.message || 'Ошибка');
                             }
                           }}
                           className="p-1.5 rounded-lg text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)] transition-colors disabled:opacity-50"

@@ -591,7 +591,7 @@ fun NotesScreen(
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!isTeacherMode && classShareRepository != null && targetName.isNotBlank()) {
+                            if (false && !isTeacherMode && classShareRepository != null && targetName.isNotBlank()) {
                                 IconButton(
                                     onClick = {
                                         if (!classShareRepository.isMoodleAuthenticated()) {
@@ -833,29 +833,10 @@ fun NotesScreen(
                                     note = note,
                                     isDebt = isDebt,
                                     onDownloadRemoteFile = onDownloadRemoteFile,
-                                    canShareWithClass = !isTeacherMode && classShareRepository != null && currentFilter != "TRASH",
-                                    isSharing = sharingNoteId == note.id,
+                                    canShareWithClass = !isTeacherMode && currentFilter != "TRASH",
+                                    isSharing = false,
                                     onShareWithClass = {
-                                        if (sharingNoteId == null && classShareRepository != null) {
-                                            if (!classShareRepository.isMoodleAuthenticated()) {
-                                                pendingShareNote = note
-                                                showMoodleLoginDialog = true
-                                            } else if (!classShareRepository.canShareToClass(note.targetName)) {
-                                                val locked = classShareRepository.getMoodleClassName() ?: "не определён"
-                                                Toast.makeText(context, "Вы можете делиться только со своим классом ($locked)", Toast.LENGTH_LONG).show()
-                                            } else {
-                                                sharingNoteId = note.id
-                                                screenScope.launch {
-                                                    val res = classShareRepository.shareNoteWithClass(note)
-                                                    sharingNoteId = null
-                                                    res.onSuccess {
-                                                        Toast.makeText(context, "Опубликовано для ${note.targetName} на 3 недели", Toast.LENGTH_SHORT).show()
-                                                    }.onFailure { err ->
-                                                        Toast.makeText(context, err.message ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
-                                                    }
-                                                }
-                                            }
-                                        }
+                                        ru.nstu.lyceum.schedule.utils.ShareLinkHelper.shareNote(context, note)
                                     },
                                     onToggleCompleted = { notesRepository.toggleCompleted(note.id) },
                                     isTrash = selectedFilter == "TRASH",
