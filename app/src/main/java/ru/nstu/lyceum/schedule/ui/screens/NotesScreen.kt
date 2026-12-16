@@ -632,7 +632,7 @@ fun NotesScreen(
                                         Icon(
                                             imageVector = Icons.Default.Refresh,
                                             contentDescription = "Обновить ДЗ и заметки класса",
-                                            tint = colorScheme.primary,
+                                            tint = colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -833,7 +833,7 @@ fun NotesScreen(
                                     note = note,
                                     isDebt = isDebt,
                                     onDownloadRemoteFile = onDownloadRemoteFile,
-                                    canShareWithClass = !isTeacherMode && isYandexSynced && classShareRepository != null,
+                                    canShareWithClass = !isTeacherMode && classShareRepository != null && currentFilter != "TRASH",
                                     isSharing = sharingNoteId == note.id,
                                     onShareWithClass = {
                                         if (sharingNoteId == null && classShareRepository != null) {
@@ -1413,7 +1413,7 @@ private fun NoteItemCard(
                                 Icon(
                                     imageVector = Icons.Default.AttachFile,
                                     contentDescription = null,
-                                    tint = colorScheme.primary,
+                                    tint = colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -1435,7 +1435,7 @@ private fun NoteItemCard(
                                 Icon(
                                     imageVector = Icons.Default.Download,
                                     contentDescription = "Скачать",
-                                    tint = colorScheme.primary,
+                                    tint = colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -1494,7 +1494,7 @@ private fun NoteItemCard(
                                 Icon(
                                     imageVector = Icons.Default.Update,
                                     contentDescription = null,
-                                    tint = colorScheme.primary,
+                                    tint = colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -1523,7 +1523,7 @@ private fun NoteItemCard(
                                 Icon(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = "Поделиться с классом",
-                                    tint = colorScheme.primary,
+                                    tint = colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
