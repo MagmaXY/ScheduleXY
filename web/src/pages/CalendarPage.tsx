@@ -356,16 +356,11 @@ export const CalendarPage: React.FC = () => {
             : 'bg-[var(--md-surface)] border border-[var(--md-border)]'
         }`}
       >
-        <button
-          onClick={() => toggleCompleted(note.id)}
-          className="text-[var(--nika-subject)] shrink-0"
-        >
-          {note.isCompleted ? (
-            <CheckCircle2 className="w-5 h-5 fill-[var(--nika-subject)] text-white" />
-          ) : (
-            <Circle className={`w-5 h-5 ${isDebt ? 'text-red-500' : 'text-[var(--md-text-muted)]'}`} />
-          )}
-        </button>
+        <Edit2
+          className={`w-4 h-4 shrink-0 ${
+            isDebt ? 'text-red-500' : 'text-[var(--md-text-muted)]'
+          }`}
+        />
 
         <div
           className="flex-1 cursor-pointer min-w-0"
@@ -397,20 +392,6 @@ export const CalendarPage: React.FC = () => {
               ? 'Ожидает расписание'
               : formatDateWithDay(note.date)}
           </p>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setEditingNote(note);
-              setIsDialogOpen(true);
-            }}
-            className="p-1.5 text-[var(--md-text-muted)] hover:text-[var(--nika-subject)] transition-colors"
-            title="Редактировать"
-          >
-            <Edit2 className="w-4 h-4" />
-          </button>
         </div>
       </div>
     );

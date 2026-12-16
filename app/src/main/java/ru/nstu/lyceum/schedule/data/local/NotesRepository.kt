@@ -24,6 +24,9 @@ class NotesRepository(
     private val _notes = MutableStateFlow<List<ScheduleNote>>(emptyList())
     val notes: StateFlow<List<ScheduleNote>> = _notes.asStateFlow()
 
+    private val _allNotes = MutableStateFlow<List<ScheduleNote>>(emptyList())
+    val allNotes: StateFlow<List<ScheduleNote>> = _allNotes.asStateFlow()
+
     var onNotesChangedListener: (() -> Unit)? = null
 
     init {
@@ -44,12 +47,14 @@ class NotesRepository(
                 emptyList()
             }
             allInternalNotes = list.toMutableList()
+            _allNotes.value = list
             _notes.value = list.filter { !it.isDeleted }
         }
     }
 
     private fun saveNotes(newInternalList: List<ScheduleNote>) {
         allInternalNotes = newInternalList.toMutableList()
+        _allNotes.value = newInternalList
         _notes.value = newInternalList.filter { !it.isDeleted }
         scope.launch(Dispatchers.IO) {
             try {

@@ -143,7 +143,7 @@ fun NotesScreen(
 
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
-    val allNotes by notesRepository.notes.collectAsState()
+    val allNotes by notesRepository.allNotes.collectAsState()
 
     var selectedFilter by remember { mutableStateOf("ALL") } // ALL, HW, NOTES, DEBTS
     var noteToEdit by remember { mutableStateOf<ScheduleNote?>(null) }
