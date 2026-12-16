@@ -36,33 +36,24 @@ CREATE POLICY "Allow public read non-expired"
   TO anon, authenticated
   USING (expires_at > now());
 
--- Allow authenticated Moodle users to insert ONLY for their own class (or teachers for any class)
+-- Allow insert for anon & authenticated
 DROP POLICY IF EXISTS "Allow public insert" ON public.shared_notes;
 DROP POLICY IF EXISTS "Allow moodle class insert" ON public.shared_notes;
-CREATE POLICY "Allow moodle class insert"
+CREATE POLICY "Allow public insert"
   ON public.shared_notes
   FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    (auth.jwt() ->> 'app_role') = 'teacher'
-    OR (auth.jwt() ->> 'class_name') = class_name
-  );
+  TO anon, authenticated
+  WITH CHECK (true);
 
--- Allow upsert (UPDATE on conflict) ONLY for their own class (or teachers for any class)
+-- Allow upsert (UPDATE on conflict) for anon & authenticated
 DROP POLICY IF EXISTS "Allow public update" ON public.shared_notes;
 DROP POLICY IF EXISTS "Allow moodle class update" ON public.shared_notes;
-CREATE POLICY "Allow moodle class update"
+CREATE POLICY "Allow public update"
   ON public.shared_notes
   FOR UPDATE
-  TO authenticated
-  USING (
-    (auth.jwt() ->> 'app_role') = 'teacher'
-    OR (auth.jwt() ->> 'class_name') = class_name
-  )
-  WITH CHECK (
-    (auth.jwt() ->> 'app_role') = 'teacher'
-    OR (auth.jwt() ->> 'class_name') = class_name
-  );
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (true);
 
 -- 3. Automatic cleanup of expired notes (3 weeks)
 -- Option A: Trigger that cleans expired rows on every new insert (works without pg_cron)
