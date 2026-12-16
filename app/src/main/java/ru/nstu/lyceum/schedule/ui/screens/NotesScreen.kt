@@ -644,8 +644,8 @@ fun NotesScreen(
 
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, colorScheme.outlineVariant),
+                        color = androidx.compose.ui.graphics.Color.Transparent,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 8.dp)

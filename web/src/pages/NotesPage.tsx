@@ -329,7 +329,7 @@ export const NotesPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Поиск по ДЗ, заметкам, предметам и файлам..."
-              className="w-full h-9 pl-9 pr-8 rounded-xl bg-[var(--md-surface-variant)]/50 border border-[var(--md-border-light)] text-xs text-[var(--md-text-primary)] placeholder:text-[var(--md-text-muted)] outline-none focus:border-[var(--nika-subject)]"
+              className="w-full h-9 pl-9 pr-8 rounded-xl bg-transparent border border-[var(--md-border)] text-xs text-[var(--md-text-primary)] placeholder:text-[var(--md-text-muted)] outline-none focus:border-[var(--nika-subject)]"
             />
             {searchQuery && (
               <button
