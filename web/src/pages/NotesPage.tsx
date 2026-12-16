@@ -242,7 +242,7 @@ export const NotesPage: React.FC = () => {
           <TargetSelector onTargetChanged={() => loadSchedule()} />
         </div>
         <div data-no-swipe="true" className="flex items-center justify-between px-3 pb-2 pt-0.5">
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+          <div className="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-1.5 overflow-x-auto scrollbar-none">
             <button
               onClick={() => setFilterType('all')}
               className={`h-8 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
