@@ -85,8 +85,17 @@ function shortToUuid(short: string): string {
   }
 }
 
+function generateShortCode(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
 export function buildShareMessage(note: ScheduleNote, shortId?: string): { url: string; text: string } {
-  const code = shortId ? uuidToShort(shortId) : encodeSharedNote(note);
+  const code = shortId || encodeSharedNote(note);
   const url = `https://magmaxy.github.io/ScheduleXY/#/s/${code}`;
   const datePart = note.date ? note.date.split('-').reverse().slice(0, 2).join('.') : '';
   const lessonPart = note.lessonNum ? `, ${note.lessonNum} ур.` : '';
@@ -129,6 +138,7 @@ async function trySaveToSupabase(note: ScheduleNote): Promise<string | undefined
       },
       body: JSON.stringify({
         source_note_id: note.id,
+        short_code: generateShortCode(),
         class_name: note.targetName,
         note_type: note.type,
         subject: note.subject || null,
@@ -143,8 +153,8 @@ async function trySaveToSupabase(note: ScheduleNote): Promise<string | undefined
     clearTimeout(timer);
     if (!res.ok) return undefined;
     const rows = await res.json();
-    if (Array.isArray(rows) && rows[0]?.id) {
-      return String(rows[0].id);
+    if (Array.isArray(rows) && rows[0]) {
+      return String(rows[0].short_code || rows[0].id);
     }
   } catch {
     // Fallback to inline Base64
@@ -156,9 +166,15 @@ export async function resolveSharedNote(code: string): Promise<SharedNotePayload
   const inline = decodeSharedNote(code);
   if (inline) return inline;
   try {
-    const lookupId = shortToUuid(code.trim());
+    const trimmed = code.trim();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed);
+    const query = isUuid
+      ? `id=eq.${encodeURIComponent(trimmed)}`
+      : trimmed.length <= 12
+      ? `short_code=eq.${encodeURIComponent(trimmed)}`
+      : `id=eq.${encodeURIComponent(shortToUuid(trimmed))}`;
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/shared_notes?id=eq.${encodeURIComponent(lookupId)}&select=*`,
+      `${SUPABASE_URL}/rest/v1/shared_notes?${query}&select=*`,
       {
         headers: {
           apikey: SUPABASE_ANON_KEY,

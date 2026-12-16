@@ -72,8 +72,13 @@ object ShareLinkHelper {
         return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
     }
 
+    private fun generateShortCode(): String {
+        val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+        return (1..6).map { chars.random() }.joinToString("")
+    }
+
     fun buildShareText(note: ScheduleNote, shortId: String? = null): String {
-        val code = shortId?.let { uuidToShort(it) } ?: encode(note)
+        val code = shortId ?: encode(note)
         val url = "https://magmaxy.github.io/ScheduleXY/#/s/$code"
         val datePart = note.date.split("-").let {
             if (it.size == 3) "${it[2]}.${it[1]}" else note.date
@@ -99,6 +104,7 @@ object ShareLinkHelper {
             val url = "${SupabaseConfig.SUPABASE_URL}/rest/v1/shared_notes?on_conflict=class_name,source_note_id"
             val payload = mapOf(
                 "source_note_id" to note.id,
+                "short_code" to generateShortCode(),
                 "class_name" to note.targetName,
                 "note_type" to if (note.type == NoteType.HOMEWORK) "homework" else "note",
                 "subject" to note.subject,
@@ -127,7 +133,7 @@ object ShareLinkHelper {
                 val raw = resp.body?.string() ?: return@withContext null
                 val rows = gson.fromJson(raw, List::class.java)
                 val first = rows?.firstOrNull() as? Map<*, *>
-                first?.get("id")?.toString()
+                (first?.get("short_code") ?: first?.get("id"))?.toString()
             }
         } catch (_: Exception) {
             null
