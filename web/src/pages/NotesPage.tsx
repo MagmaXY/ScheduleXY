@@ -104,12 +104,10 @@ export const NotesPage: React.FC = () => {
       if (!isDeleted) return false;
     } else {
       if (isDeleted) return false;
-      if (filterType === 'all') {
-        if (!(n.date >= todayIso || n.isCompleted || n.transferPending)) return false;
-      } else if (filterType === 'homework') {
-        if (!(n.type === 'homework' && (n.date >= todayIso || n.transferPending))) return false;
+      if (filterType === 'homework') {
+        if (n.type !== 'homework') return false;
       } else if (filterType === 'note') {
-        if (!(n.type === 'note' && n.date >= todayIso)) return false;
+        if (n.type !== 'note') return false;
       } else if (filterType === 'debts') {
         if (!(n.type === 'homework' && !n.isCompleted && (n.date < todayIso || n.transferPending))) return false;
       }
