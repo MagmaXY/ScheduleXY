@@ -146,7 +146,7 @@ object SchedulePairMerger {
 
             val class1 = sg1.className?.trim()?.lowercase() ?: ""
             val class2 = sg2.className?.trim()?.lowercase() ?: ""
-            if (class1 != class2) return false
+            if (class1.isNotEmpty() && class2.isNotEmpty() && class1 != class2) return false
         }
         return true
     }
