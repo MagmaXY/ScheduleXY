@@ -535,7 +535,26 @@ fun NoteEditDialog(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        (1..12).forEach { num ->
+                        val availableNums = remember(selectedDateIso, scheduleResponse) {
+                            val parts = selectedDateIso.split("-")
+                            val cal = if (parts.size == 3) {
+                                java.util.Calendar.getInstance().apply {
+                                    set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt())
+                                }
+                            } else null
+                            val dow = cal?.get(java.util.Calendar.DAY_OF_WEEK)
+                            val dayIdx = if (dow == null || dow == java.util.Calendar.SUNDAY) -1 else dow - java.util.Calendar.MONDAY
+                            val daySched = if (dayIdx >= 0) scheduleResponse?.days?.find { it.dayIndex == dayIdx } else null
+                            daySched?.lessons?.map { it.num }?.sorted() ?: emptyList()
+                        }
+                        if (availableNums.isEmpty()) {
+                            Text(
+                                text = "Нет уроков в расписании на этот день — выберите «До уроков» или «После уроков»",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                        availableNums.forEach { num ->
                             val isPast = NotesTimeHelper.isSlotInPast(selectedDateIso, SlotType.LESSON, num)
                             val isSel = selectedLessonNum == num
                             val match = currentAvailableLessons.firstOrNull { it.first == num }
@@ -582,6 +601,7 @@ fun NoteEditDialog(
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                             }
+                        }
                         }
                     }
 

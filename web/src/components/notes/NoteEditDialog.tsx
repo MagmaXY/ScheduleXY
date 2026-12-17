@@ -422,14 +422,25 @@ export const NoteEditDialog: React.FC<Props> = ({
             </div>
           )}
 
-          {/* Lesson Number Selection Ribbon (1..12) */}
-          {(type === 'homework' || slotType === 'lesson') && (
+          {/* Lesson Number Selection Ribbon (actual schedule lessons) */}
+          {(type === 'homework' || slotType === 'lesson') && (() => {
+            const d = parseLocalDate(date);
+            const jsDay = d ? d.getDay() : -1;
+            const dayIdx = jsDay === 0 ? -1 : jsDay - 1;
+            const daySched = dayIdx >= 0 ? currentSchedule?.days?.find((dy) => dy.dayIndex === dayIdx) : undefined;
+            const availableNums = daySched?.lessons?.map((l) => l.num).sort((a, b) => a - b) ?? [];
+            return (
             <div>
               <label className="text-[11px] font-semibold text-[var(--md-text-muted)] uppercase tracking-wider block mb-1">
                 Номер урока
               </label>
+              {availableNums.length === 0 ? (
+                <p className="text-xs text-[var(--md-text-muted)] italic">
+                  Нет уроков в расписании на этот день — выберите «До уроков» или «После уроков»
+                </p>
+              ) : (
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((num) => {
+                {availableNums.map((num) => {
                   const isSel = lessonNum === num;
                   const isPast = isSlotInPast(date, 'lesson', num);
                   return (
@@ -451,8 +462,10 @@ export const NoteEditDialog: React.FC<Props> = ({
                   );
                 })}
               </div>
+              )}
             </div>
-          )}
+            );
+          })()}
 
           {/* Subject Field (for Homework or Lesson Slot) */}
           {(type === 'homework' || slotType === 'lesson') && (

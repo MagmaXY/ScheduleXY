@@ -76,6 +76,17 @@ class NotesRepository(
     fun addNote(note: ScheduleNote) {
         val current = allInternalNotes.toMutableList()
         val now = System.currentTimeMillis()
+        val isDuplicate = current.any {
+            !it.isDeleted &&
+                it.targetName == note.targetName &&
+                it.date == note.date &&
+                it.type == note.type &&
+                it.slotType == note.slotType &&
+                it.lessonNum == note.lessonNum &&
+                it.text == note.text &&
+                (now - it.createdAt) < 10_000L
+        }
+        if (isDuplicate) return
         val updatedNote = note.copy(
             updatedAt = now,
             deleted = false,

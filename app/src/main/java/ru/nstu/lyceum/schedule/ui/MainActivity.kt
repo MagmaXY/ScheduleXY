@@ -147,6 +147,7 @@ class MainActivity : ComponentActivity() {
             }
             if (!code.isNullOrBlank()) {
                 intent.data = null
+                if (!handledLinkCodes.add(code)) return
                 val app = application as LyceumApp
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                     val resolved = ru.nstu.lyceum.schedule.utils.ShareLinkHelper.resolveSharedNote(code)
@@ -1308,6 +1309,7 @@ class MainActivity : ComponentActivity() {
 }
 
     companion object {
+        private val handledLinkCodes = mutableSetOf<String>()
         const val EXTRA_TAB_INDEX = "EXTRA_TAB_INDEX"
         const val EXTRA_DAY_INDEX = "EXTRA_DAY_INDEX"
         const val EXTRA_TARGET_TYPE = "EXTRA_TARGET_TYPE"

@@ -334,7 +334,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
           <div className="pt-2 border-t border-[var(--md-border-light)]">
             <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[var(--md-text-primary)]">
+                <span className="text-xs font-medium text-[var(--md-text-primary)]">
                   Уведомления об изменениях расписания
                 </span>
                 <button

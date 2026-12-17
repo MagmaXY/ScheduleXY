@@ -2,7 +2,12 @@
  * Converts a Date object or timestamp to local "YYYY-MM-DD" string
  * Avoids any UTC / toISOString timezone shifts (+1 day or -1 day)
  */
-export function toLocalDateIso(date: Date = new Date()): string {
+export function getNovosibirskNow(): Date {
+  const now = new Date();
+  return new Date(now.getTime() + (7 * 60 + now.getTimezoneOffset()) * 60000);
+}
+
+export function toLocalDateIso(date: Date = getNovosibirskNow()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');

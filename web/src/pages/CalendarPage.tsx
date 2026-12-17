@@ -248,7 +248,7 @@ export const CalendarPage: React.FC = () => {
   const isEventColorCategory = selectedCategory && !isNoteCategory;
 
   const currentNotes = React.useMemo(() => {
-    return notes.filter((n) => n.targetName === targetName);
+    return notes.filter((n) => !n.deletedAt && !n.deleted && n.targetName === targetName);
   }, [notes, targetName]);
 
   const matchesNoteCategory = React.useCallback(

@@ -561,7 +561,7 @@ fun ScheduleScreen(
                                         )
                                     }
 
-                                    DropdownMenu(
+                                    if (noteMenuExpanded) DropdownMenu(
                                         expanded = noteMenuExpanded,
                                         onDismissRequest = { noteMenuExpanded = false },
                                         modifier = Modifier.background(colorScheme.surfaceContainerHigh)
@@ -1005,7 +1005,7 @@ fun ScheduleScreen(
                                         )
                                     }
 
-                                    DropdownMenu(
+                                    if (noteMenuExpanded) DropdownMenu(
                                         expanded = dayNoteMenuExpanded,
                                         onDismissRequest = { dayNoteMenuExpanded = false },
                                         modifier = Modifier.background(colorScheme.surfaceContainerHigh)

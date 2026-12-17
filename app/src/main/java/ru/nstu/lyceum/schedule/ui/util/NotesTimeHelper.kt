@@ -14,8 +14,12 @@ object NotesTimeHelper {
     private val russianDateFormat = SimpleDateFormat("d MMMM", Locale("ru"))
     private val russianDateWithDayFormat = SimpleDateFormat("EEE, d MMM", Locale("ru"))
 
+    private val nskTimeZone = java.util.TimeZone.getTimeZone("Asia/Novosibirsk")
+
     fun getTodayIso(): String {
-        return isoFormat.format(Calendar.getInstance().time)
+        val cal = Calendar.getInstance(nskTimeZone)
+        isoFormat.timeZone = nskTimeZone
+        return isoFormat.format(cal.time)
     }
 
     fun getTodayStartUtcMillis(): Long {
