@@ -41,12 +41,23 @@ function areLessonsIdentical(
   ch1: ScheduleChangeItem[] = [],
   ch2: ScheduleChangeItem[] = []
 ): boolean {
-  const eff1 = l1.subgroups.length === 0 && ch1.length > 0
-    ? ch1.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }))
-    : l1.subgroups;
-  const eff2 = l2.subgroups.length === 0 && ch2.length > 0
-    ? ch2.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }))
-    : l2.subgroups;
+  const applyChanges = (sgs: Lesson['subgroups'], chs: ScheduleChangeItem[]) => {
+    if (sgs.length === 0 && chs.length > 0) {
+      return chs.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }));
+    }
+    return sgs.map((sg) => {
+      const ch = findChangeForSubgroup(sg, chs, sgs);
+      if (!ch || isCancelledLesson(ch)) return sg;
+      return {
+        ...sg,
+        subject: ch.subject || sg.subject,
+        teacher: ch.teacher || sg.teacher,
+        className: ch.className || sg.className,
+      };
+    });
+  };
+  const eff1 = applyChanges(l1.subgroups, ch1);
+  const eff2 = applyChanges(l2.subgroups, ch2);
 
   if (eff1.length !== eff2.length) return false;
   for (let i = 0; i < eff1.length; i++) {
