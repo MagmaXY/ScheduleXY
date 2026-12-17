@@ -684,6 +684,7 @@ fun ScheduleScreen(
 
                     HorizontalPager(
                         state = pagerState,
+                        userScrollEnabled = overlaySwipeAnimation,
                         beyondBoundsPageCount = 1,
                         key = { page -> "${cycleOrder[page % cycleOrder.size]}_$page" },
                         modifier = Modifier.fillMaxSize()

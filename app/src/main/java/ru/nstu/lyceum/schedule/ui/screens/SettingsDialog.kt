@@ -114,6 +114,7 @@ fun SettingsDialog(
     val colorScheme = MaterialTheme.colorScheme
     var selectedThemePreset by remember { mutableStateOf(initialThemePreset) }
     var passwordInput by remember { mutableStateOf(currentAdminPassword) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var showPairs by remember { mutableStateOf(initialShowPairs) }
     var statusBarPairs by remember { mutableStateOf(initialStatusBarPairs) }
     var ongoingStatusNotification by remember { mutableStateOf(initialOngoingStatusNotification) }
@@ -605,6 +606,9 @@ fun SettingsDialog(
                                     copyHw,
                                     copyNotes
                                 )
+                                if (passwordInput.trim() == "licey2026") {
+                                    android.widget.Toast.makeText(context, "Доступ к учителям открыт!", android.widget.Toast.LENGTH_SHORT).show()
+                                }
                                 onDismiss()
                             },
                             shape = RoundedCornerShape(10.dp),

@@ -1138,7 +1138,6 @@ class MainActivity : ComponentActivity() {
                                 ru.nstu.lyceum.schedule.notifications.OngoingStatusNotificationManager.update(this@MainActivity)
                                 ScheduleWidgetProvider.notifyWidgetUpdate(this@MainActivity)
                                 ru.nstu.lyceum.schedule.tiles.ScheduleTileService.updateTile(this@MainActivity)
-                                Toast.makeText(this@MainActivity, "Настройки сохранены", Toast.LENGTH_SHORT).show()
                             },
                             onForceServerRefresh = {
                                 scope.launch {
