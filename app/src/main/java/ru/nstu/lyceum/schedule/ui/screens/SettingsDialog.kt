@@ -604,51 +604,47 @@ fun SettingsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        if (isYandexConnected) {
                             Row(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                androidx.compose.foundation.Image(
-                                    painter = androidx.compose.ui.res.painterResource(id = ru.nstu.lyceum.schedule.R.drawable.ic_yandex_disk),
-                                    contentDescription = "Яндекс Диск",
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (isYandexConnected) (yandexUserLogin?.takeIf { it.isNotBlank() } ?: "Яндекс Диск") else "Яндекс Диск",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    androidx.compose.foundation.Image(
+                                        painter = androidx.compose.ui.res.painterResource(id = ru.nstu.lyceum.schedule.R.drawable.ic_yandex_disk),
+                                        contentDescription = "Яндекс Диск",
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
                                     )
-                                    val statusText = if (isYandexConnected) {
-                                        if (yandexLastSyncTime > 0L) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = yandexUserLogin?.takeIf { it.isNotBlank() } ?: "Яндекс Диск",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        val statusText = if (yandexLastSyncTime > 0L) {
                                             val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                                             "Синхр.: ${fmt.format(java.util.Date(yandexLastSyncTime))}"
                                         } else {
                                             "Подключено"
                                         }
-                                    } else {
-                                        "Не подключено"
+                                        Text(
+                                            text = statusText,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colorScheme.onSurfaceVariant,
+                                            maxLines = 1
+                                        )
                                     }
-                                    Text(
-                                        text = statusText,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
                                 }
-                            }
 
-                            if (isYandexConnected) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
@@ -687,17 +683,27 @@ fun SettingsDialog(
                                         }
                                     }
                                 }
-                            } else {
-                                Button(
-                                    onClick = onYandexLogin,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = colorScheme.primary,
-                                        contentColor = colorScheme.onPrimary
-                                    )
-                                ) {
-                                    Text("Войти через Яндекс", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                }
+                            }
+                        } else {
+                            Button(
+                                onClick = onYandexLogin,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFFC3F1D),
+                                    contentColor = Color.White
+                                )
+                            ) {
+                                Text(
+                                    text = "Я",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Войти через Яндекс ID",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                )
                             }
                         }
                     }

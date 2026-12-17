@@ -390,10 +390,6 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
 
           {/* Section: Yandex Disk Sync */}
           <div className="pt-2 border-t border-[var(--md-border-light)]">
-            <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2 flex items-center justify-between">
-              <span>Яндекс Диск</span>
-
-            </h4>
             <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50 space-y-2.5">
               {yandexState.token ? (
                 <div>

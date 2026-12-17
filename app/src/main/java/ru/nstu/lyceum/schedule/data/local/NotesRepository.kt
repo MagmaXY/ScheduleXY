@@ -118,12 +118,29 @@ class NotesRepository(
         }
     }
 
+    private val prefs = context.getSharedPreferences("lyceum_notes_prefs", Context.MODE_PRIVATE)
+
+    fun getPermanentlyDeletedIds(): Set<String> {
+        return prefs.getStringSet("permanently_deleted_ids", emptySet()) ?: emptySet()
+    }
+
+    private fun recordPermanentlyDeletedIds(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        val current = getPermanentlyDeletedIds().toMutableSet()
+        current.addAll(ids)
+        val trimmed = if (current.size > 500) current.toList().takeLast(500).toSet() else current
+        prefs.edit().putStringSet("permanently_deleted_ids", trimmed).apply()
+    }
+
     fun emptyTrash(targetName: String) {
+        val toDelete = allInternalNotes.filter { it.targetName == targetName && it.isDeleted }.map { it.id }
+        recordPermanentlyDeletedIds(toDelete)
         val current = allInternalNotes.filterNot { it.targetName == targetName && it.isDeleted }
         saveNotes(current)
     }
 
     fun permanentlyDeleteNote(id: String) {
+        recordPermanentlyDeletedIds(listOf(id))
         val current = allInternalNotes.filterNot { it.id == id }
         saveNotes(current)
     }

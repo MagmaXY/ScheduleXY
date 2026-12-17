@@ -178,7 +178,8 @@ fun CalendarScreen(
     isMiddleSchool: Boolean = false,
     targetDateFocus: String? = null,
     overlaySwipeAnimation: Boolean = true,
-    onNavigateToSchedule: (weekOffset: Int, dayIndex: Int) -> Unit
+    onNavigateToSchedule: (weekOffset: Int, dayIndex: Int) -> Unit,
+    onOpenNote: ((ScheduleNote) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var calendarMonthOffset by remember { mutableStateOf(0) }
@@ -638,7 +639,7 @@ fun CalendarScreen(
             if (isEventColorCategory) emptyList()
             else {
                 val base = currentNotes.filter { note ->
-                    val inRange = note.date in todayIso..upcomingEndIso
+                    val inRange = note.date in todayIso..upcomingEndIso && note.date != selectedDateString
                     val matchesCat = when (selectedCategory) {
                         "CAT_HW" -> note.type == NoteType.HOMEWORK
                         "CAT_NOTES" -> note.type == NoteType.NOTE
@@ -655,7 +656,7 @@ fun CalendarScreen(
             if (isNoteCategory) emptyList()
             else {
                 val base = events.filter { event ->
-                    val inRange = event.date in todayIso..upcomingEndIso
+                    val inRange = event.date in todayIso..upcomingEndIso && event.date != selectedDateString
                     val matchesCat = (selectedCategory == null || event.color == selectedCategory)
                     inRange && matchesCat
                 }.sortedBy { it.date }
@@ -724,55 +725,7 @@ fun CalendarScreen(
                     }
                 }
             }
-            if (selectedScheduleNav != null) {
-                item {
-                    val (weekOffset, dayIdx) = selectedScheduleNav
-                    val isCurWeek = weekOffset == 0
-                    val isSunday = try {
-                        val parts = selectedDateString!!.split("-")
-                        val c = Calendar.getInstance().apply { set(parts[0].toInt(), parts[1].toInt() - 1, parts[2].toInt()) }
-                        c.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY
-                    } catch (_: Exception) { false }
-
-                    val btnText = when {
-                        isCurWeek && isSunday -> "Открыть расписание на понедельник"
-                        isCurWeek -> "Открыть расписание на этот день"
-                        else -> {
-                            val archiveIdx = -(weekOffset + 1)
-                            val chipLabel = archiveWeeks.getOrNull(archiveIdx)?.let { formatArchiveWeekChip(it) }
-                            if (!chipLabel.isNullOrBlank()) {
-                                "Открыть архив: $chipLabel"
-                            } else {
-                                "Открыть архив расписания"
-                            }
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            onNavigateToSchedule(weekOffset, dayIdx)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = colorScheme.primary
-                        ),
-                        border = BorderStroke(1.dp, colorScheme.primary)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = btnText,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-                }
-            } else if (selectedDateString != null) {
+            if (selectedScheduleNav == null && selectedDateString != null) {
                 item {
                     Surface(
                         modifier = Modifier
@@ -943,7 +896,13 @@ fun CalendarScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 2.5.dp)
-                                .clickable { selectedDateString = note.date },
+                                .clickable {
+                                    if (selectedDateString == note.date) {
+                                        onOpenNote?.invoke(note)
+                                    } else {
+                                        selectedDateString = note.date
+                                    }
+                                },
                             shape = RoundedCornerShape(10.dp),
                             colors = CardDefaults.outlinedCardColors(
                                 containerColor = if (isDebt) colorScheme.errorContainer.copy(alpha = 0.15f) else colorScheme.surface
@@ -1107,7 +1066,13 @@ fun CalendarScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 2.5.dp)
-                            .clickable { selectedDateString = note.date },
+                            .clickable {
+                                if (selectedDateString == note.date) {
+                                    onOpenNote?.invoke(note)
+                                } else {
+                                    selectedDateString = note.date
+                                }
+                            },
                         shape = RoundedCornerShape(10.dp),
                         colors = CardDefaults.outlinedCardColors(
                             containerColor = if (isDebt) colorScheme.errorContainer.copy(alpha = 0.15f) else colorScheme.surface
@@ -1242,8 +1207,9 @@ fun CalendarScreen(
                                 val label = ev.sourceLabel?.takeIf {
                                     !it.contains("файл", ignoreCase = true) && !it.contains("сайт", ignoreCase = true)
                                 }
+                                val formattedEvDate = NotesTimeHelper.formatDateWithDay(ev.date)
                                 Text(
-                                    text = if (!label.isNullOrBlank()) "${ev.date} • $label" else ev.date,
+                                    text = if (!label.isNullOrBlank()) "$formattedEvDate • $label" else formattedEvDate,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colorScheme.onSurfaceVariant
                                 )

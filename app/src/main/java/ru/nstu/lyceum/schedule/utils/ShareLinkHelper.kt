@@ -140,6 +140,65 @@ object ShareLinkHelper {
         }
     }
 
+    suspend fun resolveSharedNote(code: String): ScheduleNote? = withContext(Dispatchers.IO) {
+        // 1. Try decoding directly as base64 SharedNotePayload
+        val decoded = decode(code)
+        if (decoded != null) {
+            return@withContext ScheduleNote(
+                targetName = decoded.t,
+                date = decoded.d,
+                type = if (decoded.tp == "homework" || decoded.tp == "HOMEWORK") NoteType.HOMEWORK else NoteType.NOTE,
+                slotType = when (decoded.st) {
+                    "before_lessons", "BEFORE_LESSONS" -> SlotType.BEFORE_LESSONS
+                    "after_lessons", "AFTER_LESSONS" -> SlotType.AFTER_LESSONS
+                    "lesson", "LESSON" -> SlotType.LESSON
+                    else -> SlotType.LESSON
+                },
+                lessonNum = decoded.ln,
+                subject = decoded.s,
+                subgroup = decoded.sg,
+                text = decoded.txt
+            )
+        }
+        // 2. Otherwise try fetching from Supabase by short_id
+        try {
+            val url = "${SupabaseConfig.SUPABASE_URL}/rest/v1/shared_notes?short_id=eq.$code&select=*"
+            val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer ${SupabaseConfig.SUPABASE_ANON_KEY}")
+                connectTimeout = 5000
+                readTimeout = 5000
+            }
+            if (conn.responseCode in 200..299) {
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                val arr = org.json.JSONArray(body)
+                if (arr.length() > 0) {
+                    val obj = arr.getJSONObject(0)
+                    val noteTypeStr = obj.optString("note_type", "NOTE")
+                    val slotTypeStr = obj.optString("slot_type", "GENERAL")
+                    return@withContext ScheduleNote(
+                        targetName = obj.optString("class_name", ""),
+                        date = obj.optString("date", ""),
+                        type = if (noteTypeStr == "HOMEWORK") NoteType.HOMEWORK else NoteType.NOTE,
+                        slotType = when (slotTypeStr) {
+                            "BEFORE_LESSONS" -> SlotType.BEFORE_LESSONS
+                            "AFTER_LESSONS" -> SlotType.AFTER_LESSONS
+                            "LESSON" -> SlotType.LESSON
+                            else -> SlotType.LESSON
+                        },
+                        lessonNum = if (obj.isNull("lesson_num")) null else obj.optInt("lesson_num"),
+                        subject = obj.optString("subject", "").takeIf { it.isNotBlank() },
+                        subgroup = if (obj.isNull("subgroup")) null else obj.optInt("subgroup"),
+                        text = obj.optString("text", "")
+                    )
+                }
+            }
+        } catch (_: Exception) {
+        }
+        null
+    }
+
     suspend fun shareNoteHybrid(context: Context, note: ScheduleNote) {
         val shortId = trySaveToSupabase(note)
         val text = buildShareText(note, shortId)

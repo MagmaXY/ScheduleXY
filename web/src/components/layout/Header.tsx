@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { lyceumApi } from '../../api/endpoints';
 import {
   Sun,
   Moon,
@@ -120,7 +121,12 @@ export const Header: React.FC<Props> = ({
           {/* Right: Action Buttons (Desktop Refresh, Info, Theme, Settings) */}
           <div className="flex items-center">
             <button
-              onClick={onRefresh}
+              onClick={async () => {
+                try {
+                  await lyceumApi.refreshSchedule();
+                } catch {}
+                onRefresh?.();
+              }}
               disabled={isLoading}
               className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] active:bg-[var(--md-surface-variant)] transition-all disabled:opacity-50"
               title="Обновить"

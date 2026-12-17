@@ -365,7 +365,13 @@ export const CalendarPage: React.FC = () => {
         <div
           className="flex-1 cursor-pointer min-w-0"
           onClick={() => {
-            if (note.date) setSelectedDateString(note.date);
+            if (note.date) {
+              if (selectedDateString === note.date) {
+                navigate(`/notes?noteId=${encodeURIComponent(note.id)}`);
+              } else {
+                setSelectedDateString(note.date);
+              }
+            }
           }}
         >
           <div className="flex items-center justify-between gap-2">
@@ -457,7 +463,7 @@ export const CalendarPage: React.FC = () => {
       </div>
 
       {displayedNotes.length === 0 && displayedEvents.length === 0 ? (
-        <div className="py-8 px-4 text-center">
+        <div className="py-2 sm:py-6 px-4 text-center">
           <p className="text-sm font-medium text-[var(--md-border)]">
             {searchQuery.trim()
               ? `По запросу «${searchQuery}» ничего не найдено`
@@ -626,33 +632,12 @@ export const CalendarPage: React.FC = () => {
             </div>
           )}
 
-          {selectedDateString && (
+          {selectedDateString && !selectedScheduleNav && (
             <div className="animate-in fade-in duration-150">
-              {selectedScheduleNav ? (
-                <button
-                  onClick={() => handleOpenSchedule(selectedScheduleNav)}
-                  className="w-full py-2.5 px-4 rounded-xl border border-[var(--nika-subject)] text-[var(--nika-subject)] font-bold text-xs sm:text-sm bg-[var(--nika-active-bg)]/20 hover:bg-[var(--nika-active-bg)]/40 flex items-center justify-center gap-2 transition-all shadow-sm"
-                >
-                  <CalendarIcon className="w-4 h-4" />
-                  <span>
-                    {selectedScheduleNav.weekOffset === 0
-                      ? (new Date(selectedDateString).getDay() === 0
-                          ? 'Открыть расписание на понедельник'
-                          : 'Открыть расписание на этот день')
-                      : (() => {
-                          const archiveIdx = -(selectedScheduleNav.weekOffset + 1);
-                          const iso = archiveWeeksList[archiveIdx];
-                          const label = iso ? formatArchiveWeekChip(iso) : '';
-                          return label ? `Открыть архив: ${label}` : 'Открыть архив расписания';
-                        })()}
-                  </span>
-                </button>
-              ) : (
-                <div className="w-full p-3 rounded-xl bg-[var(--md-surface)] border border-[var(--md-border-light)] flex items-center gap-2.5 text-xs text-[var(--md-text-muted)]">
-                  <Info className="w-4 h-4 text-[var(--md-text-muted)] shrink-0" />
-                  <span>Расписание на эту неделю недоступно в архиве</span>
-                </div>
-              )}
+              <div className="w-full p-3 rounded-xl bg-[var(--md-surface)] border border-[var(--md-border-light)] flex items-center gap-2.5 text-xs text-[var(--md-text-muted)]">
+                <Info className="w-4 h-4 text-[var(--md-text-muted)] shrink-0" />
+                <span>Расписание на эту неделю недоступно в архиве</span>
+              </div>
             </div>
           )}
         </div>
@@ -728,7 +713,7 @@ export const CalendarPage: React.FC = () => {
         </div>
 
         {upcomingItems.length === 0 ? (
-          <div className="py-8 px-4 text-center">
+          <div className="py-2 sm:py-6 px-4 text-center">
             <p className="text-sm font-medium text-[var(--md-border)]">
               {searchQuery.trim()
                 ? `По запросу «${searchQuery}» ничего не найдено`

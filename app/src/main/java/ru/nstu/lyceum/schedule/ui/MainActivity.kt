@@ -137,6 +137,30 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        // Check if intent is a shared note link: https://magmaxy.github.io/ScheduleXY/#/s/<code>
+        if (dataUri != null && dataUri.scheme == "https" && dataUri.host == "magmaxy.github.io") {
+            val fragment = dataUri.fragment ?: ""
+            val code = when {
+                fragment.contains("/s/") -> fragment.substringAfter("/s/").substringBefore("?").trim('/')
+                dataUri.getQueryParameter("s") != null -> dataUri.getQueryParameter("s")
+                else -> null
+            }
+            if (!code.isNullOrBlank()) {
+                val app = application as LyceumApp
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                    val resolved = ru.nstu.lyceum.schedule.utils.ShareLinkHelper.resolveSharedNote(code)
+                    if (resolved != null) {
+                        app.notesRepository.addNote(resolved)
+                        Toast.makeText(this@MainActivity, "Заметка добавлена из ссылки", Toast.LENGTH_SHORT).show()
+                        pendingNotificationTab = 2
+                    } else {
+                        Toast.makeText(this@MainActivity, "Не удалось загрузить заметку по ссылке", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                return
+            }
+        }
+
         val tab = intent.getIntExtra(EXTRA_TAB_INDEX, -1)
         val day = intent.getIntExtra(EXTRA_DAY_INDEX, -1)
         val type = intent.getStringExtra(EXTRA_TARGET_TYPE)
@@ -779,8 +803,13 @@ class MainActivity : ComponentActivity() {
                             onSettingsClick = { showSettingsDialog = true },
                             onInfoClick = { showInfoBottomSheet = true },
                             onRefreshClick = {
-                                loadCurrentSchedule(targetType, targetName)
                                 Toast.makeText(this@MainActivity, "Обновление...", Toast.LENGTH_SHORT).show()
+                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                    try {
+                                        app.apiService.refreshSchedule()
+                                    } catch (_: Exception) {}
+                                    loadCurrentSchedule(targetType, targetName)
+                                }
                             }
                         )
                         }

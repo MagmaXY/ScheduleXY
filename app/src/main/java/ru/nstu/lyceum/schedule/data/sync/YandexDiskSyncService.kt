@@ -155,7 +155,9 @@ class YandexDiskSyncService(
                 }
 
                 // Merge cloud notes
+                val permDeletedIds = notesRepository.getPermanentlyDeletedIds()
                 for (cloud in cloudNotes) {
+                    if (permDeletedIds.contains(cloud.id)) continue
                     val local = mergedMap[cloud.id]
                     if (local == null) {
                         mergedMap[cloud.id] = cloud

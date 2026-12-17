@@ -196,8 +196,13 @@ class YandexSyncService {
         }
       }
 
-      // Filter out deleted notes (both deleted boolean or deletedAt timestamp)
-      const activeNotes = Array.from(mergedMap.values()).filter((n) => !n.deleted && !n.deletedAt);
+      // Filter out permanently deleted notes (keep soft-deleted notes for Trash)
+      let permDeletedSet = new Set<string>();
+      try {
+        const raw = localStorage.getItem('lyceum_permanently_deleted_notes');
+        if (raw) permDeletedSet = new Set(JSON.parse(raw));
+      } catch {}
+      const activeNotes = Array.from(mergedMap.values()).filter((n) => !permDeletedSet.has(n.id));
 
       // 2.5 Upload any new local attachments to Yandex Disk (app:/files/)
       const finalNotes: ScheduleNote[] = [];

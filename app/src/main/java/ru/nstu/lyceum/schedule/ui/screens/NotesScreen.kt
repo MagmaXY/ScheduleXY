@@ -580,10 +580,13 @@ fun NotesScreen(
                                 )
                             }
 
+                            val trashCount = remember(allNotes, targetName) {
+                                allNotes.count { it.targetName == targetName && it.isDeleted }
+                            }
                             FilterChip(
                                 selected = selectedFilter == "TRASH",
                                 onClick = { selectedFilter = "TRASH" },
-                                label = { Text("Корзина") },
+                                label = { Text(if (trashCount > 0) "Корзина ($trashCount)" else "Корзина") },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = colorScheme.surfaceVariant,
                                     selectedLabelColor = colorScheme.onSurface

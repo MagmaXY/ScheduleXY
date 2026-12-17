@@ -6,7 +6,7 @@ import { TargetSelector } from '../components/schedule/TargetSelector';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
 import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RotateCcw } from 'lucide-react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { shareNoteViaSystem, resolveSharedNote } from '../utils/shareLink';
 import { ScheduleNote } from '../types/notes';
 import { downloadAttachment, formatFileSize } from '../services/noteFilesService';
@@ -60,6 +60,16 @@ export const NotesPage: React.FC = () => {
 
   const { code: sharedCode } = useParams<{ code?: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const focusNoteId = searchParams.get('noteId');
+
+  useEffect(() => {
+    if (!focusNoteId) return;
+    const el = document.getElementById(`note_${focusNoteId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [focusNoteId]);
 
   useEffect(() => {
     if (!sharedCode) return;

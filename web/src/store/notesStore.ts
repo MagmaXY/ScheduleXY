@@ -114,13 +114,30 @@ export const useNotesStore = create<NotesState>((setStore, getStore) => ({
   },
 
   permanentlyDeleteNote: async (id) => {
+    try {
+      const raw = localStorage.getItem('lyceum_permanently_deleted_notes');
+      const ids: string[] = raw ? JSON.parse(raw) : [];
+      if (!ids.includes(id)) {
+        ids.push(id);
+        localStorage.setItem('lyceum_permanently_deleted_notes', JSON.stringify(ids.slice(-500)));
+      }
+    } catch {}
     const updated = getStore().notes.filter((n) => n.id !== id);
     setStore({ notes: updated });
     await set(NOTES_IDB_KEY, updated);
   },
 
   emptyTrash: async () => {
-    const updated = getStore().notes.filter((n) => !n.deletedAt);
+    const trashIds = getStore().notes.filter((n) => Boolean(n.deletedAt || n.deleted)).map((n) => n.id);
+    if (trashIds.length > 0) {
+      try {
+        const raw = localStorage.getItem('lyceum_permanently_deleted_notes');
+        const ids: string[] = raw ? JSON.parse(raw) : [];
+        const merged = Array.from(new Set([...ids, ...trashIds])).slice(-500);
+        localStorage.setItem('lyceum_permanently_deleted_notes', JSON.stringify(merged));
+      } catch {}
+    }
+    const updated = getStore().notes.filter((n) => !n.deletedAt && !n.deleted);
     setStore({ notes: updated });
     await set(NOTES_IDB_KEY, updated);
   },
