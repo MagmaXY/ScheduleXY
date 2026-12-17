@@ -109,8 +109,8 @@ object SchedulePairMerger {
         ch1: List<ScheduleChangeItem> = emptyList(),
         ch2: List<ScheduleChangeItem> = emptyList()
     ): Boolean {
-        val eff1 = if (l1.subgroups.isEmpty() && ch1.isNotEmpty()) {
-            ch1.map {
+        val eff1 = when {
+            l1.subgroups.isEmpty() && ch1.isNotEmpty() -> ch1.map {
                 ru.nstu.lyceum.schedule.data.api.Subgroup(
                     label = it.group ?: it.subgroup ?: it.label ?: "",
                     subject = it.subject ?: "",
@@ -119,9 +119,17 @@ object SchedulePairMerger {
                     className = it.className ?: ""
                 )
             }
-        } else l1.subgroups
-        val eff2 = if (l2.subgroups.isEmpty() && ch2.isNotEmpty()) {
-            ch2.map {
+            ch1.size == 1 && !ch1[0].isCancelledLesson && l1.subgroups.size == 1 -> listOf(
+                l1.subgroups[0].copy(
+                    subject = ch1[0].subject?.takeIf { s -> s.isNotBlank() } ?: l1.subgroups[0].subject,
+                    teacher = ch1[0].teacher?.takeIf { t -> t.isNotBlank() } ?: l1.subgroups[0].teacher,
+                    className = ch1[0].className?.takeIf { c -> c.isNotBlank() } ?: l1.subgroups[0].className
+                )
+            )
+            else -> l1.subgroups
+        }
+        val eff2 = when {
+            l2.subgroups.isEmpty() && ch2.isNotEmpty() -> ch2.map {
                 ru.nstu.lyceum.schedule.data.api.Subgroup(
                     label = it.group ?: it.subgroup ?: it.label ?: "",
                     subject = it.subject ?: "",
@@ -130,7 +138,15 @@ object SchedulePairMerger {
                     className = it.className ?: ""
                 )
             }
-        } else l2.subgroups
+            ch2.size == 1 && !ch2[0].isCancelledLesson && l2.subgroups.size == 1 -> listOf(
+                l2.subgroups[0].copy(
+                    subject = ch2[0].subject?.takeIf { s -> s.isNotBlank() } ?: l2.subgroups[0].subject,
+                    teacher = ch2[0].teacher?.takeIf { t -> t.isNotBlank() } ?: l2.subgroups[0].teacher,
+                    className = ch2[0].className?.takeIf { c -> c.isNotBlank() } ?: l2.subgroups[0].className
+                )
+            )
+            else -> l2.subgroups
+        }
 
         if (eff1.size != eff2.size) return false
         for (i in eff1.indices) {

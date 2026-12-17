@@ -31,9 +31,13 @@ function areLessonsIdentical(
 ): boolean {
   const eff1 = l1.subgroups.length === 0 && ch1.length > 0
     ? ch1.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }))
+    : ch1.length === 1 && !ch1[0].isCancelled && l1.subgroups.length === 1
+    ? [{ ...l1.subgroups[0], subject: ch1[0].subject || l1.subgroups[0].subject, teacher: ch1[0].teacher || l1.subgroups[0].teacher, className: ch1[0].className || l1.subgroups[0].className }]
     : l1.subgroups;
   const eff2 = l2.subgroups.length === 0 && ch2.length > 0
     ? ch2.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }))
+    : ch2.length === 1 && !ch2[0].isCancelled && l2.subgroups.length === 1
+    ? [{ ...l2.subgroups[0], subject: ch2[0].subject || l2.subgroups[0].subject, teacher: ch2[0].teacher || l2.subgroups[0].teacher, className: ch2[0].className || l2.subgroups[0].className }]
     : l2.subgroups;
 
   if (eff1.length !== eff2.length) return false;
