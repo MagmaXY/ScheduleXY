@@ -148,16 +148,6 @@ object SchedulePairMerger {
             val class2 = sg2.className?.trim()?.lowercase() ?: ""
             if (class1 != class2) return false
         }
-        if (ch1.isNotEmpty() || ch2.isNotEmpty()) {
-            if (ch1.size != ch2.size) return false
-            val norm1 = ch1.map {
-                "${it.isCancelledLesson}|${it.subject?.trim()?.lowercase() ?: ""}|${it.teacher?.trim()?.lowercase() ?: ""}|${it.room?.trim()?.lowercase() ?: ""}|${it.className?.trim()?.lowercase() ?: ""}"
-            }.sorted()
-            val norm2 = ch2.map {
-                "${it.isCancelledLesson}|${it.subject?.trim()?.lowercase() ?: ""}|${it.teacher?.trim()?.lowercase() ?: ""}|${it.room?.trim()?.lowercase() ?: ""}|${it.className?.trim()?.lowercase() ?: ""}"
-            }.sorted()
-            if (norm1 != norm2) return false
-        }
         return true
     }
 }
