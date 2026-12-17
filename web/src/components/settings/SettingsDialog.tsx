@@ -361,28 +361,28 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
             <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50 space-y-2.5">
               {yandexState.token ? (
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 flex-1 min-w-0 mr-2">
                       <img
                         src={yandexDiskIcon}
                         alt="Яндекс Диск"
                         className="w-7 h-7 rounded-full object-cover shrink-0"
                       />
                       <div className="flex items-center justify-between gap-2 flex-1 min-w-0">
-                        <span className="text-xs sm:text-sm font-semibold text-[var(--md-text-primary)] truncate">
+                        <div className="text-xs sm:text-sm font-semibold text-[var(--md-text-primary)] truncate">
                           {yandexState.username || 'Яндекс Аккаунт'}
-                        </span>
-                        <span className="text-xs sm:text-sm font-semibold text-[var(--md-text-muted)] shrink-0">
+                        </div>
+                        <div className="text-xs sm:text-sm font-semibold text-[var(--md-text-muted)] shrink-0">
                           {yandexState.lastSyncTime
                             ? `Синхр.: ${new Date(yandexState.lastSyncTime).toLocaleTimeString([], {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })}`
                             : 'Не синхронизировано'}
-                        </span>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={async () => {

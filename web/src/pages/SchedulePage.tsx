@@ -42,6 +42,8 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
   const toggleCompleted = useNotesStore((s) => s.toggleCompleted);
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [noteMenuOpen, setNoteMenuOpen] = useState(false);
+  const [noteInitialType, setNoteInitialType] = useState<'homework' | 'note'>('homework');
   const [noteInitialSubject, setNoteInitialSubject] = useState('');
   const [noteInitialLessonNum, setNoteInitialLessonNum] = useState<number | null>(null);
   const [noteInitialDateIso, setNoteInitialDateIso] = useState<string | null>(null);
@@ -327,21 +329,67 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
           {copied ? <Check className="w-5 h-5 text-green-500" /> : <Copy className="w-5 h-5" />}
         </button>
 
-        {/* Note / Pencil button (visible for classes or favorite) */}
-        {!isTeacher && (
+        {/* Note / Pencil button with DropdownMenu */}
+        <div className="relative">
           <button
-            onClick={() => {
-              setNoteInitialDateIso(currentDateIso);
-              setNoteInitialLessonNum(null);
-              setNoteInitialSubject('');
-              setDialogOpen(true);
-            }}
+            onClick={() => setNoteMenuOpen((v) => !v)}
             className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 active:scale-95 transition-all"
             title="Записать ДЗ или заметку"
           >
             <Edit className="w-5 h-5" />
           </button>
-        )}
+
+          {noteMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setNoteMenuOpen(false)}
+              />
+              <div className="absolute right-0 top-10 z-40 w-48 rounded-xl bg-[var(--md-surface)] border border-[var(--md-border)] shadow-lg py-1 animate-in fade-in zoom-in-95 duration-100">
+                {!isTeacher && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNoteMenuOpen(false);
+                      setNoteInitialType('homework');
+                      setNoteInitialDateIso(currentDateIso);
+                      setNoteInitialLessonNum(null);
+                      setNoteInitialSubject('');
+                      setDialogOpen(true);
+                    }}
+                    className="w-full text-left px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                  >
+                    Записать ДЗ
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNoteMenuOpen(false);
+                    setNoteInitialType('note');
+                    setNoteInitialDateIso(currentDateIso);
+                    setNoteInitialLessonNum(null);
+                    setNoteInitialSubject('');
+                    setDialogOpen(true);
+                  }}
+                  className="w-full text-left px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                >
+                  Своя заметка
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNoteMenuOpen(false);
+                    navigate('/notes');
+                  }}
+                  className="w-full text-left px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                >
+                  Управление заметками
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
       )}
 
