@@ -62,4 +62,9 @@ export const lyceumApi = {
       method: 'POST',
     });
   },
+  refreshEvents: (): Promise<{ ok: boolean }> => {
+    return fetchWithProxy<{ ok: boolean }>('events/refresh', {
+      method: 'POST',
+    });
+  },
 };

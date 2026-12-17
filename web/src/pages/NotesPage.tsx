@@ -211,8 +211,8 @@ export const NotesPage: React.FC = () => {
   }, [currentSchedule, notes, targetName, studentSubgroup, studentTechnologySubgroup, isTeacherMode, updateNotes]);
 
   const categories: FilterType[] = isTeacherMode
-    ? ['all', 'note']
-    : ['all', 'homework', 'note', 'debts'];
+    ? ['all', 'note', 'trash']
+    : ['all', 'homework', 'note', 'debts', 'trash'];
 
   // Swipe gestures for touch and LMB mouse drag
   const swipeHandlers = useSwipeGesture({
@@ -239,7 +239,7 @@ export const NotesPage: React.FC = () => {
       } else if (e.key === 'ArrowLeft') {
         const prevIdx = (curIdx - 1 + categories.length) % categories.length;
         setFilterType(categories[prevIdx]);
-      } else if (e.key >= '1' && e.key <= '4') {
+      } else if (e.key >= '1' && e.key <= '5') {
         const num = parseInt(e.key, 10);
         if (num <= categories.length) {
           setFilterType(categories[num - 1]);

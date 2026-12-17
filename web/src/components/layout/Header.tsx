@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { lyceumApi } from '../../api/endpoints';
+import { useLocation } from 'react-router-dom';
 import {
   Sun,
   Moon,
@@ -26,6 +27,7 @@ export const Header: React.FC<Props> = ({
   onOpenSettings,
   onOpenInfo,
 }) => {
+  const location = useLocation();
   const isDarkMode = usePreferencesStore((s) => s.isDarkMode);
   const toggleDarkMode = usePreferencesStore((s) => s.toggleDarkMode);
   const useMagmaLogo = usePreferencesStore((s) => s.useMagmaLogo);
@@ -123,7 +125,11 @@ export const Header: React.FC<Props> = ({
             <button
               onClick={async () => {
                 try {
-                  await lyceumApi.refreshSchedule();
+                  if (location.pathname.startsWith('/calendar')) {
+                    await lyceumApi.refreshEvents();
+                  } else {
+                    await lyceumApi.refreshSchedule();
+                  }
                 } catch {}
                 onRefresh?.();
               }}

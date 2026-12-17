@@ -808,7 +808,11 @@ class MainActivity : ComponentActivity() {
                                 Toast.makeText(this@MainActivity, "Обновление...", Toast.LENGTH_SHORT).show()
                                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                                     try {
-                                        app.apiService.refreshSchedule()
+                                        if (currentTab == 1) {
+                                            app.apiService.refreshEvents()
+                                        } else {
+                                            app.apiService.refreshSchedule()
+                                        }
                                     } catch (_: Exception) {}
                                     loadCurrentSchedule(targetType, targetName)
                                 }

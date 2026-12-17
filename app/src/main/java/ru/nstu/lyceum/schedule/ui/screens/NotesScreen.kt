@@ -168,7 +168,7 @@ fun NotesScreen(
 
     val debts = remember(currentTargetNotes, todayIso) {
         currentTargetNotes.filter {
-            it.type == NoteType.HOMEWORK && !it.isCompleted && (it.date < todayIso || it.transferPending)
+            !it.isDeleted && it.type == NoteType.HOMEWORK && !it.isCompleted && (it.date < todayIso || it.transferPending)
         }.sortedBy { it.date }
     }
 

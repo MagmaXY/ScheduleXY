@@ -54,7 +54,10 @@ interface LyceumApiService {
     ): AdminCheckResponse
 
     @POST("schedule/refresh")
-    suspend fun refreshSchedule(): Response<Unit>
+    suspend fun refreshSchedule(): retrofit2.Response<Unit>
+
+    @POST("events/refresh")
+    suspend fun refreshEvents(): retrofit2.Response<Unit>
 
     companion object {
         const val BASE_URL = "https://lyceum.nstu.ru/info/api/"
