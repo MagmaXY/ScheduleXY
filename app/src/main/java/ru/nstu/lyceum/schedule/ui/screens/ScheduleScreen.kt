@@ -1041,7 +1041,7 @@ fun ScheduleScreen(
                                         DropdownMenuItem(
                                             text = { Text("Управление заметками", style = MaterialTheme.typography.bodyMedium) },
                                             onClick = {
-                                                noteMenuExpanded = false
+                                                dayNoteMenuExpanded = false
                                                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                                                     kotlinx.coroutines.delay(120)
                                                     onNavigateToNotes(selectedDateIso)
