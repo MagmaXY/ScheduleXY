@@ -445,9 +445,20 @@ fun PairCard(
                                     }
                                 }
                             } else {
-                                l2.subgroups.forEachIndexed { index, sg ->
+                                val baseL2Sgs = if (l2.subgroups.isEmpty() && changesL2.isNotEmpty()) {
+                                    changesL2.map { ch ->
+                                        Subgroup(
+                                            label = ch.group ?: ch.subgroup ?: ch.label ?: "",
+                                            subject = ch.subject ?: "",
+                                            teacher = ch.teacher ?: "",
+                                            room = ch.room ?: "",
+                                            className = ch.className ?: ""
+                                        )
+                                    }
+                                } else l2.subgroups
+                                baseL2Sgs.forEachIndexed { index, sg ->
                                     if (index > 0) Spacer(modifier = Modifier.height(3.dp))
-                                    renderSubgroupRow(sg, changesL2, l2.subgroups, isTeacherMode, l2.num, nika, colorScheme, onTeacherClassClick, onRoomClick)
+                                    renderSubgroupRow(sg, changesL2, baseL2Sgs, isTeacherMode, l2.num, nika, colorScheme, onTeacherClassClick, onRoomClick)
                                 }
                             }
                         }
