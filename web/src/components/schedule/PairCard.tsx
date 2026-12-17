@@ -622,6 +622,33 @@ function renderLessonContent(
     );
   }
 
+  if (lesson.subgroups.length === 0 && changes.length > 0) {
+    const ch = changes[0];
+    const subj = normalizeSubject(ch.subject || '');
+    const roomText = formatRoom(ch.room);
+    return (
+      <div className="space-y-0.5">
+        {subj && (
+          <div className="font-bold text-[13.5px] leading-snug text-[var(--nika-change-fg)]">
+            {subj}
+          </div>
+        )}
+        <div className="flex items-center flex-wrap gap-1.5 text-[11.5px]">
+          {ch.teacher && (
+            <span className="italic px-1.5 py-0.5 rounded border border-[var(--nika-change-chip-border)] text-[var(--nika-change-fg)]">
+              {ch.teacher}
+            </span>
+          )}
+          {roomText && (
+            <span className="font-bold px-1.5 py-0.5 rounded border border-[var(--nika-change-chip-border)] text-[var(--nika-change-fg)]">
+              {roomText}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-1">
       {lesson.subgroups.map((sg, idx) => {
