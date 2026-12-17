@@ -61,6 +61,7 @@ class YandexDiskSyncService(
     }
 
     private val httpClient = OkHttpClient.Builder()
+        .dns(ru.nstu.lyceum.schedule.data.api.DohDns)
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(90, TimeUnit.SECONDS)

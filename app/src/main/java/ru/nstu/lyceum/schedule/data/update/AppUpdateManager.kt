@@ -45,10 +45,7 @@ class AppUpdateManager(
 ) {
     private val gson = Gson()
     private val httpClient = OkHttpClient.Builder()
-        .dns(object : okhttp3.Dns {
-            override fun lookup(hostname: String) =
-                okhttp3.Dns.SYSTEM.lookup(hostname).sortedBy { it is java.net.Inet6Address }
-        })
+        .dns(ru.nstu.lyceum.schedule.data.api.DohDns)
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .followRedirects(true)
