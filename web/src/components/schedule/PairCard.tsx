@@ -37,12 +37,21 @@ interface Props {
 
 function areLessonsIdentical(
   l1: Lesson,
-  l2: Lesson
+  l2: Lesson,
+  ch1: ScheduleChangeItem[] = [],
+  ch2: ScheduleChangeItem[] = []
 ): boolean {
-  if (l1.subgroups.length !== l2.subgroups.length) return false;
-  for (let i = 0; i < l1.subgroups.length; i++) {
-    const sg1 = l1.subgroups[i];
-    const sg2 = l2.subgroups[i];
+  const eff1 = l1.subgroups.length === 0 && ch1.length > 0
+    ? ch1.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }))
+    : l1.subgroups;
+  const eff2 = l2.subgroups.length === 0 && ch2.length > 0
+    ? ch2.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }))
+    : l2.subgroups;
+
+  if (eff1.length !== eff2.length) return false;
+  for (let i = 0; i < eff1.length; i++) {
+    const sg1 = eff1[i];
+    const sg2 = eff2[i];
     const subj1 = (sg1.subject || '').trim().toLowerCase();
     const subj2 = (sg2.subject || '').trim().toLowerCase();
     if (subj1 !== subj2) return false;
@@ -89,7 +98,7 @@ export const PairCard: React.FC<Props> = ({
   onRoomClick,
   onClick,
 }) => {
-  const areIdentical = areLessonsIdentical(l1, l2);
+  const areIdentical = areLessonsIdentical(l1, l2, changes1, changes2);
   const allChanges = changes1.length > 0 ? changes1 : changes2;
 
   // Split times if lessons are different

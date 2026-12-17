@@ -109,10 +109,33 @@ object SchedulePairMerger {
         ch1: List<ScheduleChangeItem> = emptyList(),
         ch2: List<ScheduleChangeItem> = emptyList()
     ): Boolean {
-        if (l1.subgroups.size != l2.subgroups.size) return false
-        for (i in l1.subgroups.indices) {
-            val sg1 = l1.subgroups[i]
-            val sg2 = l2.subgroups[i]
+        val eff1 = if (l1.subgroups.isEmpty() && ch1.isNotEmpty()) {
+            ch1.map {
+                ru.nstu.lyceum.schedule.data.api.Subgroup(
+                    label = it.group ?: it.subgroup ?: it.label ?: "",
+                    subject = it.subject ?: "",
+                    teacher = it.teacher ?: "",
+                    room = it.room ?: "",
+                    className = it.className ?: ""
+                )
+            }
+        } else l1.subgroups
+        val eff2 = if (l2.subgroups.isEmpty() && ch2.isNotEmpty()) {
+            ch2.map {
+                ru.nstu.lyceum.schedule.data.api.Subgroup(
+                    label = it.group ?: it.subgroup ?: it.label ?: "",
+                    subject = it.subject ?: "",
+                    teacher = it.teacher ?: "",
+                    room = it.room ?: "",
+                    className = it.className ?: ""
+                )
+            }
+        } else l2.subgroups
+
+        if (eff1.size != eff2.size) return false
+        for (i in eff1.indices) {
+            val sg1 = eff1[i]
+            val sg2 = eff2[i]
             val subj1 = sg1.subject?.trim()?.lowercase() ?: ""
             val subj2 = sg2.subject?.trim()?.lowercase() ?: ""
             if (subj1 != subj2) return false
