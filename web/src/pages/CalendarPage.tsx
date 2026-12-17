@@ -452,14 +452,6 @@ export const CalendarPage: React.FC = () => {
             ? `События и заметки на ${formatDateWithDay(selectedDateString)}`
             : `События и заметки на сегодня (${formatDateWithDay(todayIso)})`}
         </h3>
-        {selectedDateString && selectedDateString !== todayIso && (
-          <button
-            onClick={() => setSelectedDateString(null)}
-            className="text-xs text-[var(--nika-subject)] font-semibold hover:underline shrink-0"
-          >
-            Сегодня
-          </button>
-        )}
       </div>
 
       {displayedNotes.length === 0 && displayedEvents.length === 0 ? (

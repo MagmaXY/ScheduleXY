@@ -124,6 +124,28 @@ fun SettingsDialog(
     var studentTechSubgroup by remember { mutableIntStateOf(initialTechSubgroup) }
     var copyHw by remember { mutableStateOf(initialCopyHw) }
     var copyNotes by remember { mutableStateOf(initialCopyNotes) }
+    androidx.compose.runtime.LaunchedEffect(
+        showPairs,
+        statusBarPairs,
+        ongoingStatusNotification,
+        overlaySwipe,
+        studentSubgroup,
+        studentTechSubgroup,
+        copyHw,
+        copyNotes
+    ) {
+        onSettingsSaved(
+            passwordInput.trim(),
+            showPairs,
+            statusBarPairs,
+            ongoingStatusNotification,
+            overlaySwipe,
+            studentSubgroup,
+            studentTechSubgroup,
+            copyHw,
+            copyNotes
+        )
+    }
     var useMagmaLogo by remember { mutableStateOf(initialUseMagmaLogo) }
 
     val isMiddleSchool = remember(favoriteClass) {
