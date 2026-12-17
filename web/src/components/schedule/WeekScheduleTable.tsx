@@ -23,18 +23,32 @@ const FULL_DAYS = [
   'Суббота',
 ];
 
-function areLessonsIdentical(l1: Lesson, l2: Lesson): boolean {
-  if (l1.subgroups.length !== l2.subgroups.length) return false;
-  for (let i = 0; i < l1.subgroups.length; i++) {
-    const sg1 = l1.subgroups[i];
-    const sg2 = l2.subgroups[i];
+function areLessonsIdentical(
+  l1: Lesson,
+  l2: Lesson,
+  ch1: any[] = [],
+  ch2: any[] = []
+): boolean {
+  const eff1 = l1.subgroups.length === 0 && ch1.length > 0
+    ? ch1.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }))
+    : l1.subgroups;
+  const eff2 = l2.subgroups.length === 0 && ch2.length > 0
+    ? ch2.map((c) => ({ label: c.group || c.subgroup || c.label || '', subject: c.subject || '', teacher: c.teacher || '', room: c.room || '', className: c.className || '' }))
+    : l2.subgroups;
+
+  if (eff1.length !== eff2.length) return false;
+  for (let i = 0; i < eff1.length; i++) {
+    const sg1 = eff1[i];
+    const sg2 = eff2[i];
     if ((sg1.subject || '').trim().toLowerCase() !== (sg2.subject || '').trim().toLowerCase()) {
       return false;
     }
     if ((sg1.teacher || '').trim().toLowerCase() !== (sg2.teacher || '').trim().toLowerCase()) {
       return false;
     }
-    if ((sg1.className || '').trim().toLowerCase() !== (sg2.className || '').trim().toLowerCase()) {
+    const c1 = (sg1.className || '').trim().toLowerCase();
+    const c2 = (sg2.className || '').trim().toLowerCase();
+    if (c1 && c2 && c1 !== c2) {
       return false;
     }
   }
@@ -480,7 +494,7 @@ export const WeekScheduleTable: React.FC<Props> = ({
                     (it) => it.type === 'pair' && it.pairNum === row.pairNum
                   );
                   const unifiedIdentical = Boolean(
-                    pairEntry && l1 && l2 && areLessonsIdentical(l1, l2)
+                    pairEntry && l1 && l2 && areLessonsIdentical(l1, l2, ch1, ch2)
                   );
 
                   if (unifiedIdentical && l1) {
