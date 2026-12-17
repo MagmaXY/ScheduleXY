@@ -124,7 +124,7 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
 
   // Notes for selected day
   const dayNotes = notes.filter(
-    (n) => n.targetName === targetName && n.date === currentDateIso
+    (n) => !n.deletedAt && !n.deleted && n.targetName === targetName && n.date === currentDateIso
   );
   const beforeLessonsNote = dayNotes.find((n) => n.slotType === 'before_lessons');
   const afterLessonsNote = dayNotes.find((n) => n.slotType === 'after_lessons');

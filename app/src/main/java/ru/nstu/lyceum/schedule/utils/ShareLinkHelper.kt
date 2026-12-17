@@ -160,9 +160,9 @@ object ShareLinkHelper {
                 text = decoded.txt
             )
         }
-        // 2. Otherwise try fetching from Supabase by short_id
+        // 2. Otherwise try fetching from Supabase by short_code
         try {
-            val url = "${SupabaseConfig.SUPABASE_URL}/rest/v1/shared_notes?short_id=eq.$code&select=*"
+            val url = "${SupabaseConfig.SUPABASE_URL}/rest/v1/shared_notes?short_code=eq.$code&select=*"
             val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
                 requestMethod = "GET"
                 setRequestProperty("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
@@ -175,16 +175,16 @@ object ShareLinkHelper {
                 val arr = org.json.JSONArray(body)
                 if (arr.length() > 0) {
                     val obj = arr.getJSONObject(0)
-                    val noteTypeStr = obj.optString("note_type", "NOTE")
-                    val slotTypeStr = obj.optString("slot_type", "GENERAL")
+                    val noteTypeStr = obj.optString("note_type", "note")
+                    val slotTypeStr = obj.optString("slot_type", "lesson")
                     return@withContext ScheduleNote(
                         targetName = obj.optString("class_name", ""),
-                        date = obj.optString("date", ""),
-                        type = if (noteTypeStr == "HOMEWORK") NoteType.HOMEWORK else NoteType.NOTE,
-                        slotType = when (slotTypeStr) {
-                            "BEFORE_LESSONS" -> SlotType.BEFORE_LESSONS
-                            "AFTER_LESSONS" -> SlotType.AFTER_LESSONS
-                            "LESSON" -> SlotType.LESSON
+                        date = obj.optString("note_date", ""),
+                        type = if (noteTypeStr.equals("homework", ignoreCase = true)) NoteType.HOMEWORK else NoteType.NOTE,
+                        slotType = when (slotTypeStr.lowercase()) {
+                            "before_lessons" -> SlotType.BEFORE_LESSONS
+                            "after_lessons" -> SlotType.AFTER_LESSONS
+                            "day_note" -> SlotType.DAY_NOTE
                             else -> SlotType.LESSON
                         },
                         lessonNum = if (obj.isNull("lesson_num")) null else obj.optInt("lesson_num"),

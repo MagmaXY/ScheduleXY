@@ -146,6 +146,7 @@ class MainActivity : ComponentActivity() {
                 else -> null
             }
             if (!code.isNullOrBlank()) {
+                intent.data = null
                 val app = application as LyceumApp
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                     val resolved = ru.nstu.lyceum.schedule.utils.ShareLinkHelper.resolveSharedNote(code)

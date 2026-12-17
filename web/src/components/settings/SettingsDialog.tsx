@@ -330,40 +330,8 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
             </div>
           )}
 
-          {/* Section: Admin Password (shown if secret mode / isMagmaUnlocked is active) */}
-          {isMagmaUnlocked && (
-            <div className="pt-2 border-t border-[var(--md-border-light)]">
-              <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2">
-                Пароль администратора
-              </h4>
-              <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50">
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    placeholder="Введите пароль"
-                    className="flex-1 px-3 py-1.5 bg-[var(--md-surface)] border border-[var(--md-border)] rounded-xl text-xs outline-none text-[var(--md-text-primary)]"
-                  />
-                  <button
-                    onClick={() => {
-                      setAdminPassword(passwordInput);
-                      alert(passwordInput === 'licey2026' ? 'Доступ администратора открыт' : 'Пароль сохранён');
-                    }}
-                    className="px-3 py-1.5 bg-[var(--nika-subject)] text-[var(--md-on-primary)] text-xs font-bold rounded-xl"
-                  >
-                    ОК
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* Section: Notifications */}
           <div className="pt-2 border-t border-[var(--md-border-light)]">
-            <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2">
-              Push-уведомления
-            </h4>
             <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[var(--md-text-primary)]">
@@ -458,6 +426,35 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
               )}
             </div>
           </div>
+
+          {/* Section: Admin Password (shown if secret mode / isMagmaUnlocked is active) */}
+          {isMagmaUnlocked && (
+            <div className="pt-2 border-t border-[var(--md-border-light)]">
+              <h4 className="font-bold text-xs text-[var(--md-text-muted)] mb-2">
+                Пароль администратора
+              </h4>
+              <div className="p-3 rounded-2xl bg-[var(--md-surface-variant)]/50">
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    placeholder="Введите пароль"
+                    className="flex-1 px-3 py-1.5 bg-[var(--md-surface)] border border-[var(--md-border)] rounded-xl text-xs outline-none text-[var(--md-text-primary)]"
+                  />
+                  <button
+                    onClick={() => {
+                      setAdminPassword(passwordInput);
+                      alert(passwordInput === 'licey2026' ? 'Доступ администратора открыт' : 'Пароль сохранён');
+                    }}
+                    className="px-3 py-1.5 bg-[var(--nika-subject)] text-[var(--md-on-primary)] text-xs font-bold rounded-xl"
+                  >
+                    ОК
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Section: Notes Backup & Restore */}
           <div className="pt-2 border-t border-[var(--md-border-light)]">

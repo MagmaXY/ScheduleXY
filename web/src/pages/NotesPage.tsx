@@ -71,8 +71,11 @@ export const NotesPage: React.FC = () => {
     }
   }, [focusNoteId]);
 
+  const processedShareCodeRef = React.useRef<string | null>(null);
+
   useEffect(() => {
-    if (!sharedCode) return;
+    if (!sharedCode || processedShareCodeRef.current === sharedCode) return;
+    processedShareCodeRef.current = sharedCode;
     let cancelled = false;
     (async () => {
       const payload = await resolveSharedNote(sharedCode);
