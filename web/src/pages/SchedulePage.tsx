@@ -9,6 +9,7 @@ import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
 import { useScheduleStore } from '../store/scheduleStore';
 import { toLocalDateIso, parseLocalDate, formatWeekRangeGenitive, formatFullDateGenitive } from '../utils/dateUtils';
+import { formatScheduleForCopy, formatWeekScheduleForCopy } from '../utils/scheduleFormatter';
 import { usePreferencesStore } from '../store/preferencesStore';
 import { useNotesStore } from '../store/notesStore';
 import { RealtimeState } from '../hooks/useRealtimeSync';
@@ -134,54 +135,35 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
 
   const handleCopySchedule = () => {
     if (!daySchedule) return;
-    const lines: string[] = [
-      `📅 ${daySchedule.dayName}, ${dateLabel} (${targetName})`,
-      '',
-    ];
-
-    if (beforeLessonsNote) {
-      lines.push(`📌 До уроков: ${beforeLessonsNote.text}\n`);
-    }
-
-    lessons.forEach((l) => {
-      const subj =
-        l.subgroups.map((s) => s.subject).filter(Boolean).join(' / ') || '—';
-      const room =
-        l.subgroups.map((s) => s.room).filter(Boolean).join(', ') || '';
-      const teacher =
-        l.subgroups.map((s) => s.teacher).filter(Boolean).join(', ') || '';
-      const info = [teacher, room ? `каб. ${room}` : ''].filter(Boolean).join(', ');
-      lines.push(`${l.num}. ${subj}${info ? ` (${info})` : ''}`);
+    const text = formatScheduleForCopy({
+      dayTitle: `${daySchedule.dayName}, ${dateLabel}`,
+      lessons,
+      scheduleResponse: currentSchedule,
+      dayIndex: selectedDayIndex,
+      isTeacherMode: isTeacher,
+      targetName,
+      showPairsSetting: showPairsSchedule,
+      notesForDay: dayNotes,
+      includeHomework: copyIncludeHomework,
+      includeNotes: copyIncludeNotes,
     });
-
-    if (afterLessonsNote) {
-      lines.push(`\n📌 После уроков: ${afterLessonsNote.text}`);
-    }
-
-    navigator.clipboard.writeText(lines.join('\n'));
+    navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleCopyWeekSchedule = () => {
     if (!currentSchedule?.days) return;
-    const monday = getWeekMonday();
-    const blocks: string[] = [`📅 Вся неделя, ${weekRangeLabel} (${targetName})`];
-    for (let dIdx = 0; dIdx < 6; dIdx++) {
-      const ds = currentSchedule.days.find((d) => d.dayIndex === dIdx);
-      if (!ds || ds.lessons.length === 0) continue;
-      const dDate = new Date(monday);
-      dDate.setDate(monday.getDate() + dIdx);
-      blocks.push(`\n— ${ds.dayName}, ${formatFullDateGenitive(dDate)} —`);
-      ds.lessons.forEach((l) => {
-        const subj = l.subgroups.map((s) => s.subject).filter(Boolean).join(' / ') || '—';
-        const room = l.subgroups.map((s) => s.room).filter(Boolean).join(', ') || '';
-        const teacher = l.subgroups.map((s) => s.teacher).filter(Boolean).join(', ') || '';
-        const info = [teacher, room ? `каб. ${room}` : ''].filter(Boolean).join(', ');
-        blocks.push(`${l.num}. ${subj}${info ? ` (${info})` : ''}`);
-      });
-    }
-    navigator.clipboard.writeText(blocks.join('\n'));
+    const text = formatWeekScheduleForCopy({
+      scheduleResponse: currentSchedule,
+      fallbackWeekOffset: 0,
+      isTeacherMode: isTeacher,
+      targetName,
+      showPairsSetting: showPairsSchedule,
+      includeHomework: copyIncludeHomework,
+      includeNotes: copyIncludeNotes,
+    });
+    navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
