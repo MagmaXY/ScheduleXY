@@ -371,6 +371,26 @@ export const ArchivePage: React.FC = () => {
                 weekOffset={selectedArchiveWeek}
                 onTeacherClassClick={handleTeacherClassClick}
                 onRoomClick={handleRoomClick}
+                onCopyWeekClick={() => {
+                  if (!archiveSchedule?.days) return;
+                  const monday = parseLocalDate(archiveSchedule.weekStart || activeWeekIso);
+                  const blocks: string[] = [`📅 Вся неделя, ${weekRangeLabel} (${targetName})`];
+                  for (let dIdx = 0; dIdx < 6; dIdx++) {
+                    const ds = archiveSchedule.days.find((d) => d.dayIndex === dIdx);
+                    if (!ds || ds.lessons.length === 0) continue;
+                    const dDate = new Date(monday);
+                    dDate.setDate(monday.getDate() + dIdx);
+                    blocks.push(`\n— ${ds.dayName}, ${formatFullDateGenitive(dDate)} —`);
+                    ds.lessons.forEach((l) => {
+                      const subj = l.subgroups.map((s) => s.subject).filter(Boolean).join(' / ') || '—';
+                      const room = l.subgroups.map((s) => s.room).filter(Boolean).join(', ') || '';
+                      const teacher = l.subgroups.map((s) => s.teacher).filter(Boolean).join(', ') || '';
+                      const info = [teacher, room ? `каб. ${room}` : ''].filter(Boolean).join(', ');
+                      blocks.push(`${l.num}. ${subj}${info ? ` (${info})` : ''}`);
+                    });
+                  }
+                  navigator.clipboard.writeText(blocks.join('\n'));
+                }}
                 onDayHeaderClick={(dayIdx) => {
                   setIsWeekView(false);
                   setArchiveDayIndex(dayIdx);

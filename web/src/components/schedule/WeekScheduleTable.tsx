@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Copy, Check } from 'lucide-react';
 import {
   Lesson,
   ScheduleResponse,
@@ -83,6 +84,7 @@ interface Props {
   onCellClick?: (dayIndex: number, lessonNum: number, subject: string, dateIso: string) => void;
   onDayHeaderClick?: (dayIndex: number) => void;
   onDateClick?: (dateIso: string) => void;
+  onCopyWeekClick?: () => void;
 }
 
 export const WeekScheduleTable: React.FC<Props> = ({
@@ -100,7 +102,9 @@ export const WeekScheduleTable: React.FC<Props> = ({
   onCellClick,
   onDayHeaderClick,
   onDateClick,
+  onCopyWeekClick,
 }) => {
+  const [copiedWeek, setCopiedWeek] = useState(false);
   const isTeacher = isScheduleForTeacher(schedule);
 
   const dayColumns = React.useMemo(() => {
@@ -229,7 +233,22 @@ export const WeekScheduleTable: React.FC<Props> = ({
       <table className="w-full min-w-[920px] table-fixed border-collapse">
         <thead>
           <tr className="bg-[var(--md-surface)] border-b border-[var(--md-border-light)]">
-            <th className="w-[74px]" />
+            <th className="w-[74px] text-center align-middle px-1">
+              {onCopyWeekClick && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCopyWeekClick();
+                    setCopiedWeek(true);
+                    setTimeout(() => setCopiedWeek(false), 1800);
+                  }}
+                  title="Скопировать расписание недели"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/70 transition-colors cursor-pointer"
+                >
+                  {copiedWeek ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                </button>
+              )}
+            </th>
             {dayColumns.map((col) => {
               const isToday = isThisWeek && col.dayIndex === activeDayIndex;
               const isSaturday = col.dayIndex === 5;

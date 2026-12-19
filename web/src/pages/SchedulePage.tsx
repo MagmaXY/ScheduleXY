@@ -414,6 +414,7 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
             onToggleNoteCompleted={toggleCompleted}
             onTeacherClassClick={handleTeacherClassClick}
             onRoomClick={handleRoomClick}
+            onCopyWeekClick={handleCopyWeekSchedule}
             onCellClick={
               !isTeacher
                 ? (_dayIdx, lessonNum, subject, dateIso) => {
