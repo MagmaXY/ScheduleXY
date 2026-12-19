@@ -126,6 +126,7 @@ export const NotesPage: React.FC = () => {
   const [editingNote, setEditingNote] = useState<ScheduleNote | null>(null);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [shareChoiceNote, setShareChoiceNote] = useState<ScheduleNote | null>(null);
   const [savedGroupCode, setSavedGroupCodeState] = useState<string | null>(() => getSavedGroupCode());
   const [groupCodeInput, setGroupCodeInput] = useState('');
   const [groupStatusMsg, setGroupStatusMsg] = useState<string | null>(null);
@@ -620,6 +621,10 @@ export const NotesPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={async () => {
+                            if (savedGroupCode) {
+                              setShareChoiceNote(note);
+                              return;
+                            }
                             try {
                               const showSubgroup = (() => {
                                 if (!note.subgroup || !note.lessonNum || !currentSchedule?.days) return false;
@@ -750,6 +755,66 @@ export const NotesPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Share choice modal (Group vs Link) */}
+      {shareChoiceNote && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-xs rounded-3xl bg-[var(--md-surface)] border border-[var(--md-border)] p-5 shadow-2xl space-y-2.5">
+            <h3 className="text-base font-bold text-[var(--md-text-primary)] mb-2">Поделиться</h3>
+            <button
+              type="button"
+              onClick={async () => {
+                const n = shareChoiceNote;
+                const code = savedGroupCode;
+                setShareChoiceNote(null);
+                if (!n || !code) return;
+                try {
+                  const ok = await shareNoteToGroup(code, n);
+                  alert(ok ? `Отправлено в группу ${code}` : 'Не удалось отправить в группу');
+                } catch {
+                  alert('Ошибка отправки в группу');
+                }
+              }}
+              className="w-full py-2.5 px-4 rounded-xl bg-[var(--nika-subject)] text-[var(--md-on-primary)] text-sm font-bold hover:opacity-90 transition-opacity"
+            >
+              Отправить в группу
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const n = shareChoiceNote;
+                setShareChoiceNote(null);
+                if (!n) return;
+                try {
+                  const showSubgroup = (() => {
+                    if (!n.subgroup || !n.lessonNum || !currentSchedule?.days) return false;
+                    const d = new Date(n.date + 'T00:00:00');
+                    const dayIdx = (d.getDay() + 6) % 7;
+                    const lesson = currentSchedule.days
+                      .find((ds) => ds.dayIndex === dayIdx)
+                      ?.lessons.find((l) => l.num === n.lessonNum);
+                    return (lesson?.subgroups?.length || 0) > 1;
+                  })();
+                  const res = await shareNoteViaSystem(n, showSubgroup);
+                  if (res === 'copied') alert('Ссылка и текст ДЗ скопированы!');
+                } catch (err: any) {
+                  alert(err?.message || 'Ошибка');
+                }
+              }}
+              className="w-full py-2.5 px-4 rounded-xl bg-[var(--md-surface-variant)] text-[var(--md-text-primary)] text-sm font-semibold hover:opacity-90 transition-opacity"
+            >
+              Поделиться ссылкой
+            </button>
+            <button
+              type="button"
+              onClick={() => setShareChoiceNote(null)}
+              className="w-full py-2 text-xs font-medium text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)]"
+            >
+              Закрыть
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Group Modal */}
       {groupModalOpen && (
