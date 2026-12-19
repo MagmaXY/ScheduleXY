@@ -164,6 +164,7 @@ fun NotesScreen(
     val groupRepo = remember { ru.nstu.lyceum.schedule.data.sync.GroupShareRepository(context) }
     var savedGroupCode by remember { mutableStateOf(groupRepo.getSavedGroupCode()) }
     var showGroupDialog by remember { mutableStateOf(false) }
+    var addMenuExpanded by remember { mutableStateOf(false) }
     var groupCodeInput by remember { mutableStateOf("") }
     var groupStatus by remember { mutableStateOf<String?>(null) }
     var groupBusy by remember { mutableStateOf(false) }
@@ -939,63 +940,67 @@ fun NotesScreen(
             }
         }
 
-        // Group & Add Note FABs
-        Row(
+        // Add Note FAB (+ opens menu with ДЗ / Заметка / Группа in class mode)
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(16.dp)
         ) {
-            if (!isTeacherMode) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, colorScheme.outlineVariant),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier
-                        .height(56.dp)
-                        .clickable {
-                            groupStatus = null
-                            groupCodeInput = ""
-                            savedGroupCode = groupRepo.getSavedGroupCode()
-                            showGroupDialog = true
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Группа",
-                            tint = if (!savedGroupCode.isNullOrBlank()) colorScheme.primary else colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = savedGroupCode?.takeIf { it.isNotBlank() } ?: "Группа",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-
             FloatingActionButton(
                 onClick = {
-                    createDialogType = when {
-                        isTeacherMode -> NoteType.NOTE
-                        selectedFilter == "NOTES" -> NoteType.NOTE
-                        else -> NoteType.HOMEWORK
+                    if (isTeacherMode) {
+                        createDialogType = NoteType.NOTE
+                        showCreateDialog = true
+                    } else {
+                        addMenuExpanded = true
                     }
-                    showCreateDialog = true
                 },
                 containerColor = colorScheme.primary,
                 contentColor = colorScheme.onPrimary,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Добавить запись")
+            }
+
+            if (!isTeacherMode) {
+                DropdownMenu(
+                    expanded = addMenuExpanded,
+                    onDismissRequest = { addMenuExpanded = false },
+                    modifier = Modifier.background(colorScheme.surfaceContainerHigh)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("ДЗ", style = MaterialTheme.typography.bodyMedium) },
+                        onClick = {
+                            addMenuExpanded = false
+                            createDialogType = NoteType.HOMEWORK
+                            showCreateDialog = true
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Заметка", style = MaterialTheme.typography.bodyMedium) },
+                        onClick = {
+                            addMenuExpanded = false
+                            createDialogType = NoteType.NOTE
+                            showCreateDialog = true
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            val code = savedGroupCode
+                            Text(
+                                text = if (!code.isNullOrBlank()) "Группа ($code)" else "Группа",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        },
+                        onClick = {
+                            addMenuExpanded = false
+                            groupStatus = null
+                            groupCodeInput = ""
+                            savedGroupCode = groupRepo.getSavedGroupCode()
+                            showGroupDialog = true
+                        }
+                    )
+                }
             }
         }
     }

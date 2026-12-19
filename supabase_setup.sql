@@ -104,6 +104,10 @@ CREATE TABLE IF NOT EXISTS public.group_notes (
   UNIQUE (group_code, source_note_id)
 );
 
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT ON public.note_groups TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.group_notes TO anon, authenticated;
+
 ALTER TABLE public.note_groups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.group_notes ENABLE ROW LEVEL SECURITY;
 
