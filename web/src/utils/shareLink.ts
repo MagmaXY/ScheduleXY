@@ -94,7 +94,7 @@ function generateShortCode(): string {
   return out;
 }
 
-export function buildShareMessage(note: ScheduleNote, shortId?: string): { url: string; text: string } {
+export function buildShareMessage(note: ScheduleNote, shortId?: string, showSubgroup = true): { url: string; text: string } {
   const code = shortId || encodeSharedNote(note);
   const url = `https://magmaxy.github.io/ScheduleXY/#/s/${code}`;
   const datePart = note.date ? note.date.split('-').reverse().slice(0, 2).join('.') : '';
@@ -104,7 +104,7 @@ export function buildShareMessage(note: ScheduleNote, shortId?: string): { url: 
   let header = '';
   if (note.type === 'homework') {
     const subj = note.subject || 'ДЗ';
-    const sg = note.subgroup ? ` · ${note.subgroup} гр.` : '';
+    const sg = showSubgroup && note.subgroup ? ` · ${note.subgroup} гр.` : '';
     header = `📚 ${subj}${sg} ${meta}`;
   } else {
     const slotLabel =
@@ -201,9 +201,9 @@ export async function resolveSharedNote(code: string): Promise<SharedNotePayload
   }
 }
 
-export async function shareNoteViaSystem(note: ScheduleNote): Promise<'shared' | 'copied'> {
+export async function shareNoteViaSystem(note: ScheduleNote, showSubgroup = true): Promise<'shared' | 'copied'> {
   const shortId = await trySaveToSupabase(note);
-  const { text } = buildShareMessage(note, shortId);
+  const { text } = buildShareMessage(note, shortId, showSubgroup);
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: 'ScheduleXY', text });

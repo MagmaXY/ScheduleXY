@@ -620,7 +620,17 @@ export const NotesPage: React.FC = () => {
                           type="button"
                           onClick={async () => {
                             try {
-                              const res = await shareNoteViaSystem(note);
+                              const showSubgroup = (() => {
+                                if (!note.subgroup || !note.lessonNum || !currentSchedule?.classes?.[note.targetName]) return false;
+                                const d = new Date(note.date + 'T00:00:00');
+                                const dayIdx = (d.getDay() + 6) % 7;
+                                const lessons = currentSchedule.classes[note.targetName]?.[dayIdx]?.lessons?.filter(
+                                  (l) => l.lesson_num === note.lessonNum
+                                ) || [];
+                                const subgroups = new Set(lessons.map((l) => l.subgroup).filter((s) => s != null));
+                                return subgroups.size > 1;
+                              })();
+                              const res = await shareNoteViaSystem(note, showSubgroup);
                               if (res === 'copied') {
                                 alert('Ссылка и текст ДЗ скопированы!');
                               }

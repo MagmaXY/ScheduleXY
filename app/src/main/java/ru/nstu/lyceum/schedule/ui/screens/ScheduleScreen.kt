@@ -731,6 +731,23 @@ fun ScheduleScreen(
                                     dialogDefaultSubject = effSubj
                                     showNoteDialog = true
                                 }
+                            } else null,
+                            onCopyWeekClick = {
+                                val textToCopy = ScheduleFormatter.formatWeekScheduleForCopy(
+                                    scheduleResponse = currentSchedule,
+                                    fallbackWeekOffset = 0,
+                                    isTeacherMode = isTeacherMode,
+                                    targetName = targetName,
+                                    showPairsSetting = showPairsSchedule,
+                                    notesByDayIndex = notesByDayIndex,
+                                    includeHomework = copyIncludeHomework,
+                                    includeNotes = copyIncludeNotes
+                                )
+                                clipboardManager.setText(AnnotatedString(textToCopy))
+                                Toast.makeText(context, "Расписание недели скопировано", Toast.LENGTH_SHORT).show()
+                            },
+                            onManageWeekNotesClick = if (notesRepository != null) {
+                                { noteMenuExpanded = true }
                             } else null
                         )
                     } else {

@@ -77,7 +77,7 @@ object ShareLinkHelper {
         return (1..6).map { chars.random() }.joinToString("")
     }
 
-    fun buildShareText(note: ScheduleNote, shortId: String? = null): String {
+    fun buildShareText(note: ScheduleNote, shortId: String? = null, showSubgroup: Boolean = true): String {
         val code = shortId ?: encode(note)
         val url = "https://magmaxy.github.io/ScheduleXY/#/s/$code"
         val datePart = note.date.split("-").let {
@@ -86,7 +86,7 @@ object ShareLinkHelper {
         val lessonPart = note.lessonNum?.let { ", $it ур." } ?: ""
         val header = if (note.type == NoteType.HOMEWORK) {
             val subj = note.subject?.takeIf { it.isNotBlank() } ?: "ДЗ"
-            val sg = note.subgroup?.let { " · $it гр." } ?: ""
+            val sg = if (showSubgroup) note.subgroup?.let { " · $it гр." } ?: "" else ""
             "📚 $subj$sg ($datePart$lessonPart · ${note.targetName})"
         } else {
             val slotLabel = when (note.slotType) {
@@ -199,9 +199,9 @@ object ShareLinkHelper {
         null
     }
 
-    suspend fun shareNoteHybrid(context: Context, note: ScheduleNote) {
+    suspend fun shareNoteHybrid(context: Context, note: ScheduleNote, showSubgroup: Boolean = true) {
         val shortId = trySaveToSupabase(note)
-        val text = buildShareText(note, shortId)
+        val text = buildShareText(note, shortId, showSubgroup)
         withContext(Dispatchers.Main) {
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"

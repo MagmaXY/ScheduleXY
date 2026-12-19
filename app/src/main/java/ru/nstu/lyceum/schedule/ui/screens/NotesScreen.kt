@@ -840,8 +840,18 @@ fun NotesScreen(
                                     canShareWithClass = !isTeacherMode && currentFilter != "TRASH",
                                     isSharing = false,
                                     onShareWithClass = {
+                                        val showSubgroup = if (note.subgroup != null && note.lessonNum != null) {
+                                            val dayIdx = try {
+                                                java.time.LocalDate.parse(note.date).dayOfWeek.value - 1
+                                            } catch (_: Exception) { -1 }
+                                            val lesson = scheduleResponse?.days
+                                                ?.firstOrNull { it.dayIndex == dayIdx }
+                                                ?.lessons
+                                                ?.firstOrNull { it.num == note.lessonNum }
+                                            (lesson?.subgroups?.size ?: 0) > 1
+                                        } else false
                                         screenScope.launch {
-                                            ru.nstu.lyceum.schedule.utils.ShareLinkHelper.shareNoteHybrid(context, note)
+                                            ru.nstu.lyceum.schedule.utils.ShareLinkHelper.shareNoteHybrid(context, note, showSubgroup)
                                         }
                                     },
                                     onToggleCompleted = { notesRepository.toggleCompleted(note.id) },

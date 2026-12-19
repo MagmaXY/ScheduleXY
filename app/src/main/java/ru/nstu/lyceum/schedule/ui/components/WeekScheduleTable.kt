@@ -1,10 +1,16 @@
 package ru.nstu.lyceum.schedule.ui.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import ru.nstu.lyceum.schedule.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -96,7 +102,9 @@ fun WeekScheduleTable(
     onDateClick: (String) -> Unit,
     onTeacherClassClick: ((String) -> Unit)? = null,
     onRoomClick: ((dayIndex: Int, room: String, lessonNum: Int) -> Unit)? = null,
-    onLessonCellClick: ((dayIndex: Int, lessonNum: Int) -> Unit)? = null
+    onLessonCellClick: ((dayIndex: Int, lessonNum: Int) -> Unit)? = null,
+    onCopyWeekClick: (() -> Unit)? = null,
+    onManageWeekNotesClick: (() -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val nika = NikaTheme.colors
@@ -252,12 +260,48 @@ fun WeekScheduleTable(
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min)
             ) {
-                // Top-left corner cell: intentionally empty (no "УРОК/ПАРА" label)
-                Box(
+                // Top-left corner cell: copy week & manage notes buttons
+                Row(
                     modifier = Modifier
                         .width(rowHeaderWidth)
                         .fillMaxHeight()
-                )
+                        .padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (onCopyWeekClick != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { onCopyWeekClick() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_copy_content),
+                                contentDescription = "Скопировать расписание недели",
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                    if (onManageWeekNotesClick != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { onManageWeekNotesClick() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Заметки недели",
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                }
 
                 for (dayIdx in 0..5) {
                     Box(
