@@ -125,6 +125,7 @@ export const NotesPage: React.FC = () => {
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [editingNote, setEditingNote] = useState<ScheduleNote | null>(null);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [savedGroupCode, setSavedGroupCodeState] = useState<string | null>(() => getSavedGroupCode());
   const [groupCodeInput, setGroupCodeInput] = useState('');
   const [groupStatusMsg, setGroupStatusMsg] = useState<string | null>(null);
@@ -686,32 +687,69 @@ export const NotesPage: React.FC = () => {
         )}
       </div>
 
-      {/* Floating Action Buttons (FAB) in the bottom-right corner */}
-      <div className="fixed bottom-24 right-5 z-30 flex items-center gap-2.5">
-        {!isTeacherMode && (
+      {/* Floating Action Button (FAB) in the bottom-right corner */}
+      <div className="fixed bottom-24 right-5 z-30">
+        <div className="relative">
           <button
             onClick={() => {
-              setGroupStatusMsg(null);
-              setGroupCodeInput(savedGroupCode || '');
-              setGroupModalOpen(true);
+              if (isTeacherMode) {
+                setEditingNote(null);
+                setIsDialogOpen(true);
+              } else {
+                setAddMenuOpen((v) => !v);
+              }
             }}
-            className="h-12 px-3.5 rounded-2xl bg-[var(--md-surface)] border border-[var(--md-border)] text-[var(--md-text-primary)] shadow-lg flex items-center gap-1.5 hover:scale-105 active:scale-95 transition-all text-xs font-bold"
-            title="Группа для обмена заметками"
+            className="w-14 h-14 rounded-2xl bg-[var(--nika-subject)] text-[var(--md-on-primary)] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
+            title="Создать заметку или ДЗ"
           >
-            <Users className="w-4 h-4 text-[var(--nika-subject)]" />
-            <span>{savedGroupCode || 'Группа'}</span>
+            <Plus className="w-7 h-7" />
           </button>
-        )}
-        <button
-          onClick={() => {
-            setEditingNote(null);
-            setIsDialogOpen(true);
-          }}
-          className="w-14 h-14 rounded-2xl bg-[var(--nika-subject)] text-[var(--md-on-primary)] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
-          title="Создать заметку или ДЗ"
-        >
-          <Plus className="w-7 h-7" />
-        </button>
+
+          {!isTeacherMode && addMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setAddMenuOpen(false)}
+              />
+              <div className="absolute right-0 bottom-16 z-40 w-44 rounded-2xl bg-[var(--md-surface)] border border-[var(--md-border)] shadow-xl py-1 animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    setEditingNote(null);
+                    setIsDialogOpen(true);
+                  }}
+                  className="w-full text-left px-4 py-2.5 text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                >
+                  ДЗ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    setEditingNote(null);
+                    setIsDialogOpen(true);
+                  }}
+                  className="w-full text-left px-4 py-2.5 text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                >
+                  Заметка
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    setGroupStatusMsg(null);
+                    setGroupCodeInput(savedGroupCode || '');
+                    setGroupModalOpen(true);
+                  }}
+                  className="w-full text-left px-4 py-2.5 text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                >
+                  Группа
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Group Modal */}
