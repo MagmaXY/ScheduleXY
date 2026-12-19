@@ -72,14 +72,20 @@ export const NotesPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const focusNoteId = searchParams.get('noteId');
+  const focusDate = searchParams.get('date');
 
   useEffect(() => {
-    if (!focusNoteId) return;
-    const el = document.getElementById(`note_${focusNoteId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (focusNoteId) {
+      const el = document.getElementById(`note_${focusNoteId}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (focusDate) {
+      const target = filteredNotes.find((n) => n.date >= focusDate);
+      if (target) {
+        const el = document.getElementById(`note_${target.id}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
-  }, [focusNoteId]);
+  }, [focusNoteId, focusDate]);
 
   const processedShareCodeRef = React.useRef<string | null>(null);
 
