@@ -986,9 +986,8 @@ fun NotesScreen(
                     )
                     DropdownMenuItem(
                         text = {
-                            val code = savedGroupCode
                             Text(
-                                text = if (!code.isNullOrBlank()) "Группа ($code)" else "Группа",
+                                text = "Группа",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         },
