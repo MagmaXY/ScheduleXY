@@ -144,8 +144,8 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
       targetName,
       showPairsSetting: showPairsSchedule,
       notesForDay: dayNotes,
-      includeHomework: copyIncludeHomework,
-      includeNotes: copyIncludeNotes,
+      includeHomework: true,
+      includeNotes: true,
     });
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -160,8 +160,8 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
       isTeacherMode: isTeacher,
       targetName,
       showPairsSetting: showPairsSchedule,
-      includeHomework: copyIncludeHomework,
-      includeNotes: copyIncludeNotes,
+      includeHomework: true,
+      includeNotes: true,
     });
     navigator.clipboard.writeText(text);
     setCopied(true);

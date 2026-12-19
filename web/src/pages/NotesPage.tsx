@@ -622,14 +622,13 @@ export const NotesPage: React.FC = () => {
                           onClick={async () => {
                             try {
                               const showSubgroup = (() => {
-                                if (!note.subgroup || !note.lessonNum || !currentSchedule?.classes?.[note.targetName]) return false;
+                                if (!note.subgroup || !note.lessonNum || !currentSchedule?.days) return false;
                                 const d = new Date(note.date + 'T00:00:00');
                                 const dayIdx = (d.getDay() + 6) % 7;
-                                const lessons = currentSchedule.classes[note.targetName]?.[dayIdx]?.lessons?.filter(
-                                  (l) => l.lesson_num === note.lessonNum
-                                ) || [];
-                                const subgroups = new Set(lessons.map((l) => l.subgroup).filter((s) => s != null));
-                                return subgroups.size > 1;
+                                const lesson = currentSchedule.days
+                                  .find((ds) => ds.dayIndex === dayIdx)
+                                  ?.lessons.find((l) => l.num === note.lessonNum);
+                                return (lesson?.subgroups?.length || 0) > 1;
                               })();
                               const res = await shareNoteViaSystem(note, showSubgroup);
                               if (res === 'copied') {

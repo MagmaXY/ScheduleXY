@@ -18,6 +18,7 @@ import {
   formatWeekRangeGenitive,
   parseLocalDate,
 } from '../utils/dateUtils';
+import { formatScheduleForCopy, formatWeekScheduleForCopy } from '../utils/scheduleFormatter';
 
 function formatArchiveWeekChip(isoMonday: string): string {
   try {
@@ -267,32 +268,7 @@ export const ArchivePage: React.FC = () => {
               <div data-no-swipe="true" className="flex items-center h-8 gap-1 ml-1 overflow-x-auto scrollbar-none">
                 {weekOptions.map((opt) => {
                   const isSelected = opt.weekParam === selectedArchiveWeek;
-                  const [copied, setCopied] = useState(false);
-
-  const handleCopyArchiveSchedule = () => {
-    if (!daySchedule) return;
-    const lines: string[] = [
-      `📅 ${daySchedule.dayName}, ${getArchiveDateLabel()} (${targetName})`,
-      '',
-    ];
-    for (const lsn of daySchedule.lessons) {
-      if (lsn.subgroups.length === 0) continue;
-      const parts = lsn.subgroups.map((sg) => {
-        const sub = sg.subject || '';
-        const t = sg.teacher ? ` (${sg.teacher})` : '';
-        const r = sg.room ? ` [${sg.room}]` : '';
-        const lbl = sg.label ? `${sg.label}: ` : '';
-        return `${lbl}${sub}${t}${r}`;
-      });
-      lines.push(`${lsn.num}. ${parts.join(' / ')}`);
-    }
-    navigator.clipboard.writeText(lines.join('\n')).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
-
-  return (
+                  return (
                     <button
                       key={opt.weekParam}
                       onClick={() => handleSelectWeek(opt.weekParam)}
@@ -343,12 +319,37 @@ export const ArchivePage: React.FC = () => {
             }}
           />
 
-          {!effectiveWeekView && daySchedule && (
+          {archiveSchedule && (
             <div className="flex items-center justify-end px-4 pt-1 pb-0.5 bg-[var(--md-surface)]">
               <button
-                onClick={handleCopyArchiveSchedule}
+                onClick={() => {
+                  const text = effectiveWeekView
+                    ? formatWeekScheduleForCopy({
+                        scheduleResponse: archiveSchedule,
+                        fallbackWeekOffset: selectedArchiveWeek,
+                        isTeacherMode: isTeacher,
+                        targetName,
+                        showPairsSetting: showPairsSchedule,
+                      })
+                    : daySchedule
+                    ? formatScheduleForCopy({
+                        dayTitle: `${daySchedule.dayName}, ${getArchiveDateLabel()}`,
+                        lessons: daySchedule.lessons,
+                        scheduleResponse: archiveSchedule,
+                        dayIndex: archiveDayIndex,
+                        isTeacherMode: isTeacher,
+                        targetName,
+                        showPairsSetting: showPairsSchedule,
+                      })
+                    : '';
+                  if (!text) return;
+                  navigator.clipboard.writeText(text).then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  });
+                }}
                 className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 active:scale-95 transition-all"
-                title="Копировать расписание"
+                title={effectiveWeekView ? 'Копировать расписание на неделю' : 'Копировать расписание'}
               >
                 {copied ? <Check className="w-5 h-5 text-green-500" /> : <Copy className="w-5 h-5" />}
               </button>
@@ -371,26 +372,6 @@ export const ArchivePage: React.FC = () => {
                 weekOffset={selectedArchiveWeek}
                 onTeacherClassClick={handleTeacherClassClick}
                 onRoomClick={handleRoomClick}
-                onCopyWeekClick={() => {
-                  if (!archiveSchedule?.days) return;
-                  const monday = parseLocalDate(archiveSchedule.weekStart || activeWeekIso);
-                  const blocks: string[] = [`📅 Вся неделя, ${weekRangeLabel} (${targetName})`];
-                  for (let dIdx = 0; dIdx < 6; dIdx++) {
-                    const ds = archiveSchedule.days.find((d) => d.dayIndex === dIdx);
-                    if (!ds || ds.lessons.length === 0) continue;
-                    const dDate = new Date(monday);
-                    dDate.setDate(monday.getDate() + dIdx);
-                    blocks.push(`\n— ${ds.dayName}, ${formatFullDateGenitive(dDate)} —`);
-                    ds.lessons.forEach((l) => {
-                      const subj = l.subgroups.map((s) => s.subject).filter(Boolean).join(' / ') || '—';
-                      const room = l.subgroups.map((s) => s.room).filter(Boolean).join(', ') || '';
-                      const teacher = l.subgroups.map((s) => s.teacher).filter(Boolean).join(', ') || '';
-                      const info = [teacher, room ? `каб. ${room}` : ''].filter(Boolean).join(', ');
-                      blocks.push(`${l.num}. ${subj}${info ? ` (${info})` : ''}`);
-                    });
-                  }
-                  navigator.clipboard.writeText(blocks.join('\n'));
-                }}
                 onDayHeaderClick={(dayIdx) => {
                   setIsWeekView(false);
                   setArchiveDayIndex(dayIdx);
