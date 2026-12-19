@@ -43,6 +43,7 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [noteMenuOpen, setNoteMenuOpen] = useState(false);
+  const [weekNoteMenuOpen, setWeekNoteMenuOpen] = useState(false);
   const [noteInitialType, setNoteInitialType] = useState<'homework' | 'note'>('homework');
   const [noteInitialSubject, setNoteInitialSubject] = useState('');
   const [noteInitialLessonNum, setNoteInitialLessonNum] = useState<number | null>(null);
@@ -297,21 +298,66 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
               >
                 {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
               </button>
-              {!isTeacher && (
+              <div className="relative">
                 <button
-                type="button"
-                onClick={() => {
-                  setNoteInitialDateIso(currentDateIso);
-                  setNoteInitialLessonNum(null);
-                  setNoteInitialSubject('');
-                  setDialogOpen(true);
-                }}
-                className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 transition-all"
-                title="Записать ДЗ или заметку"
-              >
-                <Edit className="w-4 h-4" />
-              </button>
-            )}
+                  type="button"
+                  onClick={() => setWeekNoteMenuOpen((v) => !v)}
+                  className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 transition-all"
+                  title="Заметки недели"
+                >
+                  <Edit className="w-4 h-4" />
+                </button>
+                {weekNoteMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setWeekNoteMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 top-9 z-40 w-48 rounded-xl bg-[var(--md-surface)] border border-[var(--md-border)] shadow-lg py-1 animate-in fade-in zoom-in-95 duration-100">
+                      {!isTeacher && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWeekNoteMenuOpen(false);
+                            setNoteInitialType('homework');
+                            setNoteInitialDateIso(currentDateIso);
+                            setNoteInitialLessonNum(null);
+                            setNoteInitialSubject('');
+                            setDialogOpen(true);
+                          }}
+                          className="w-full text-left px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                        >
+                          Записать ДЗ
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWeekNoteMenuOpen(false);
+                          setNoteInitialType('note');
+                          setNoteInitialDateIso(currentDateIso);
+                          setNoteInitialLessonNum(null);
+                          setNoteInitialSubject('');
+                          setDialogOpen(true);
+                        }}
+                        className="w-full text-left px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                      >
+                        Своя заметка
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWeekNoteMenuOpen(false);
+                          navigate('/notes', { state: { date: toLocalDateIso(getWeekMonday()) } });
+                        }}
+                        className="w-full text-left px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
+                      >
+                        Управление заметками
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
           </div>
         }
       />
@@ -414,7 +460,6 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
             onToggleNoteCompleted={toggleCompleted}
             onTeacherClassClick={handleTeacherClassClick}
             onRoomClick={handleRoomClick}
-            onCopyWeekClick={handleCopyWeekSchedule}
             onCellClick={
               !isTeacher
                 ? (_dayIdx, lessonNum, subject, dateIso) => {
