@@ -126,7 +126,34 @@ export function buildShareMessage(note: ScheduleNote, shortId?: string, showSubg
 async function trySaveToSupabase(note: ScheduleNote): Promise<string | undefined> {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const params = new URLSearchParams({
+      class_name: `eq.${note.targetName}`,
+      note_type: `eq.${note.type}`,
+      note_date: `eq.${note.date}`,
+      slot_type: `eq.${note.slotType}`,
+      text: `eq.${note.text}`,
+      subject: note.subject ? `eq.${note.subject}` : 'is.null',
+      subgroup: note.subgroup != null ? `eq.${note.subgroup}` : 'is.null',
+      lesson_num: note.lessonNum != null ? `eq.${note.lessonNum}` : 'is.null',
+      select: 'short_code,id',
+      limit: '1',
+    });
+    const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/shared_notes?${params.toString()}`, {
+      method: 'GET',
+      signal: controller.signal,
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+    });
+    if (checkRes.ok) {
+      const existing = await checkRes.json();
+      if (Array.isArray(existing) && existing[0]) {
+        clearTimeout(timer);
+        return String(existing[0].short_code || existing[0].id);
+      }
+    }
     const res = await fetch(`${SUPABASE_URL}/rest/v1/shared_notes?on_conflict=class_name,source_note_id`, {
       method: 'POST',
       signal: controller.signal,

@@ -101,21 +101,55 @@ object ShareLinkHelper {
 
     private suspend fun trySaveToSupabase(note: ScheduleNote): String? = withContext(Dispatchers.IO) {
         try {
+            val noteTypeStr = if (note.type == NoteType.HOMEWORK) "homework" else "note"
+            val slotTypeStr = when (note.slotType) {
+                SlotType.BEFORE_LESSONS -> "before_lessons"
+                SlotType.AFTER_LESSONS -> "after_lessons"
+                SlotType.DAY_NOTE -> "day_note"
+                SlotType.LESSON -> "lesson"
+            }
+            fun enc(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+            val subjectFilter = if (!note.subject.isNullOrBlank()) "eq.${enc(note.subject)}" else "is.null"
+            val subgroupFilter = if (note.subgroup != null) "eq.${note.subgroup}" else "is.null"
+            val lessonNumFilter = if (note.lessonNum != null) "eq.${note.lessonNum}" else "is.null"
+            val checkUrl = "${SupabaseConfig.SUPABASE_URL}/rest/v1/shared_notes" +
+                "?class_name=eq.${enc(note.targetName)}" +
+                "&note_type=eq.$noteTypeStr" +
+                "&note_date=eq.${enc(note.date)}" +
+                "&slot_type=eq.$slotTypeStr" +
+                "&text=eq.${enc(note.text)}" +
+                "&subject=$subjectFilter" +
+                "&subgroup=$subgroupFilter" +
+                "&lesson_num=$lessonNumFilter" +
+                "&select=short_code,id&limit=1"
+            val checkReq = Request.Builder()
+                .url(checkUrl)
+                .header("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
+                .header("Authorization", "Bearer ${SupabaseConfig.SUPABASE_ANON_KEY}")
+                .get()
+                .build()
+            httpClient.newCall(checkReq).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    val raw = resp.body?.string()
+                    if (!raw.isNullOrBlank()) {
+                        val rows = gson.fromJson(raw, List::class.java)
+                        val first = rows?.firstOrNull() as? Map<*, *>
+                        val existingCode = (first?.get("short_code") ?: first?.get("id"))?.toString()
+                        if (!existingCode.isNullOrBlank()) return@withContext existingCode
+                    }
+                }
+            }
+
             val url = "${SupabaseConfig.SUPABASE_URL}/rest/v1/shared_notes?on_conflict=class_name,source_note_id"
             val payload = mapOf(
                 "source_note_id" to note.id,
                 "short_code" to generateShortCode(),
                 "class_name" to note.targetName,
-                "note_type" to if (note.type == NoteType.HOMEWORK) "homework" else "note",
+                "note_type" to noteTypeStr,
                 "subject" to note.subject,
                 "subgroup" to note.subgroup,
                 "note_date" to note.date,
-                "slot_type" to when (note.slotType) {
-                    SlotType.BEFORE_LESSONS -> "before_lessons"
-                    SlotType.AFTER_LESSONS -> "after_lessons"
-                    SlotType.DAY_NOTE -> "day_note"
-                    SlotType.LESSON -> "lesson"
-                },
+                "slot_type" to slotTypeStr,
                 "lesson_num" to note.lessonNum,
                 "text" to note.text,
                 "attachments" to emptyList<Any>()

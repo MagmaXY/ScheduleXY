@@ -128,6 +128,42 @@ class GroupShareRepository(context: Context) {
         }
     }
 
+    suspend fun shareNoteToGroup(groupCode: String, note: ScheduleNote): Boolean = withContext(Dispatchers.IO) {
+        val clean = groupCode.trim().uppercase()
+        if (clean.isEmpty()) return@withContext false
+        try {
+            val body = JSONObject().apply {
+                put("group_code", clean)
+                put("source_note_id", note.id)
+                put("class_name", note.targetName)
+                put("note_type", if (note.type == NoteType.HOMEWORK) "homework" else "note")
+                put("subject", note.subject ?: JSONObject.NULL)
+                put("subgroup", note.subgroup ?: JSONObject.NULL)
+                put("note_date", note.date)
+                put("slot_type", when (note.slotType) {
+                    SlotType.BEFORE_LESSONS -> "before_lessons"
+                    SlotType.AFTER_LESSONS -> "after_lessons"
+                    SlotType.DAY_NOTE -> "day_note"
+                    SlotType.LESSON -> "lesson"
+                })
+                put("lesson_num", note.lessonNum ?: JSONObject.NULL)
+                put("text", note.text)
+            }.toString().toRequestBody("application/json".toMediaType())
+            val req = Request.Builder()
+                .url("${SupabaseConfig.SUPABASE_URL}/rest/v1/group_notes?on_conflict=group_code,source_note_id")
+                .header("apikey", SupabaseConfig.SUPABASE_ANON_KEY)
+                .header("Authorization", "Bearer ${SupabaseConfig.SUPABASE_ANON_KEY}")
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(body)
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                resp.isSuccessful
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun markImported(ids: Collection<String>) {
         if (ids.isEmpty()) return
         val cur = (prefs.getStringSet("imported_ids", emptySet()) ?: emptySet()).toMutableSet()

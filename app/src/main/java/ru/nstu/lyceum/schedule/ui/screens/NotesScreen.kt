@@ -1,5 +1,7 @@
 package ru.nstu.lyceum.schedule.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -158,6 +160,14 @@ fun NotesScreen(
     var pendingShareNote by remember { mutableStateOf<ScheduleNote?>(null) }
     var showMoodleLoginDialog by remember { mutableStateOf(false) }
     var isMoodleLoggingIn by remember { mutableStateOf(false) }
+
+    val groupRepo = remember { ru.nstu.lyceum.schedule.data.sync.GroupShareRepository(context) }
+    var savedGroupCode by remember { mutableStateOf(groupRepo.getSavedGroupCode()) }
+    var showGroupDialog by remember { mutableStateOf(false) }
+    var groupCodeInput by remember { mutableStateOf("") }
+    var groupStatus by remember { mutableStateOf<String?>(null) }
+    var groupBusy by remember { mutableStateOf(false) }
+    var shareMenuNote by remember { mutableStateOf<ScheduleNote?>(null) }
 
     val todayIso = remember { NotesTimeHelper.getTodayIso() }
 
@@ -840,18 +850,22 @@ fun NotesScreen(
                                     canShareWithClass = !isTeacherMode && currentFilter != "TRASH",
                                     isSharing = false,
                                     onShareWithClass = {
-                                        val showSubgroup = if (note.subgroup != null && note.lessonNum != null) {
-                                            val dayIdx = try {
-                                                java.time.LocalDate.parse(note.date).dayOfWeek.value - 1
-                                            } catch (_: Exception) { -1 }
-                                            val lesson = scheduleResponse?.days
-                                                ?.firstOrNull { it.dayIndex == dayIdx }
-                                                ?.lessons
-                                                ?.firstOrNull { it.num == note.lessonNum }
-                                            (lesson?.subgroups?.size ?: 0) > 1
-                                        } else false
-                                        screenScope.launch {
-                                            ru.nstu.lyceum.schedule.utils.ShareLinkHelper.shareNoteHybrid(context, note, showSubgroup)
+                                        if (!isTeacherMode && !savedGroupCode.isNullOrBlank()) {
+                                            shareMenuNote = note
+                                        } else {
+                                            val showSubgroup = if (note.subgroup != null && note.lessonNum != null) {
+                                                val dayIdx = try {
+                                                    java.time.LocalDate.parse(note.date).dayOfWeek.value - 1
+                                                } catch (_: Exception) { -1 }
+                                                val lesson = scheduleResponse?.days
+                                                    ?.firstOrNull { it.dayIndex == dayIdx }
+                                                    ?.lessons
+                                                    ?.firstOrNull { it.num == note.lessonNum }
+                                                (lesson?.subgroups?.size ?: 0) > 1
+                                            } else false
+                                            screenScope.launch {
+                                                ru.nstu.lyceum.schedule.utils.ShareLinkHelper.shareNoteHybrid(context, note, showSubgroup)
+                                            }
                                         }
                                     },
                                     onToggleCompleted = { notesRepository.toggleCompleted(note.id) },
@@ -925,25 +939,253 @@ fun NotesScreen(
             }
         }
 
-        // FAB to Add Note
-        FloatingActionButton(
-            onClick = {
-                createDialogType = when {
-                    isTeacherMode -> NoteType.NOTE
-                    selectedFilter == "NOTES" -> NoteType.NOTE
-                    else -> NoteType.HOMEWORK
-                }
-                showCreateDialog = true
-            },
+        // Group & Add Note FABs
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp),
-            containerColor = colorScheme.primary,
-            contentColor = colorScheme.onPrimary,
-            shape = RoundedCornerShape(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Добавить запись")
+            if (!isTeacherMode) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .height(56.dp)
+                        .clickable {
+                            groupStatus = null
+                            groupCodeInput = ""
+                            savedGroupCode = groupRepo.getSavedGroupCode()
+                            showGroupDialog = true
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = "Группа",
+                            tint = if (!savedGroupCode.isNullOrBlank()) colorScheme.primary else colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = savedGroupCode?.takeIf { it.isNotBlank() } ?: "Группа",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+
+            FloatingActionButton(
+                onClick = {
+                    createDialogType = when {
+                        isTeacherMode -> NoteType.NOTE
+                        selectedFilter == "NOTES" -> NoteType.NOTE
+                        else -> NoteType.HOMEWORK
+                    }
+                    showCreateDialog = true
+                },
+                containerColor = colorScheme.primary,
+                contentColor = colorScheme.onPrimary,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Добавить запись")
+            }
         }
+    }
+
+    // Share choice dialog (Group vs Link)
+    shareMenuNote?.let { targetNote ->
+        AlertDialog(
+            onDismissRequest = { shareMenuNote = null },
+            title = { Text("Поделиться") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            val code = savedGroupCode ?: return@Button
+                            shareMenuNote = null
+                            screenScope.launch {
+                                val ok = groupRepo.shareNoteToGroup(code, targetNote)
+                                Toast.makeText(
+                                    context,
+                                    if (ok) "Отправлено в группу $code" else "Не удалось отправить в группу",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Отправить в группу")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            shareMenuNote = null
+                            val showSubgroup = if (targetNote.subgroup != null && targetNote.lessonNum != null) {
+                                val dayIdx = try {
+                                    java.time.LocalDate.parse(targetNote.date).dayOfWeek.value - 1
+                                } catch (_: Exception) { -1 }
+                                val lesson = scheduleResponse?.days
+                                    ?.firstOrNull { it.dayIndex == dayIdx }
+                                    ?.lessons
+                                    ?.firstOrNull { it.num == targetNote.lessonNum }
+                                (lesson?.subgroups?.size ?: 0) > 1
+                            } else false
+                            screenScope.launch {
+                                ru.nstu.lyceum.schedule.utils.ShareLinkHelper.shareNoteHybrid(context, targetNote, showSubgroup)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Поделиться ссылкой")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { shareMenuNote = null }) {
+                    Text("Закрыть")
+                }
+            }
+        )
+    }
+
+    // Group modal dialog
+    if (showGroupDialog) {
+        val currentCode = savedGroupCode
+        AlertDialog(
+            onDismissRequest = { showGroupDialog = false },
+            title = { Text("Группа") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (currentCode.isNullOrBlank()) {
+                        OutlinedTextField(
+                            value = groupCodeInput,
+                            onValueChange = { groupCodeInput = it.uppercase().take(6) },
+                            label = { Text("Код группы (6 символов)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                if (groupBusy) return@Button
+                                groupBusy = true
+                                screenScope.launch {
+                                    val (ok, msg) = groupRepo.joinGroup(groupCodeInput)
+                                    groupStatus = msg
+                                    if (ok) savedGroupCode = groupRepo.getSavedGroupCode()
+                                    groupBusy = false
+                                }
+                            },
+                            enabled = !groupBusy && groupCodeInput.trim().length == 6,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Войти")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (groupBusy) return@OutlinedButton
+                                groupBusy = true
+                                screenScope.launch {
+                                    val code = groupRepo.createGroup(targetName)
+                                    if (code != null) {
+                                        savedGroupCode = code
+                                        groupStatus = "Группа создана: $code"
+                                    } else {
+                                        groupStatus = "Ошибка создания группы"
+                                    }
+                                    groupBusy = false
+                                }
+                            },
+                            enabled = !groupBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Создать новую группу")
+                        }
+                        groupStatus?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (it.startsWith("Подключено") || it.startsWith("Группа создана")) colorScheme.primary else colorScheme.error
+                            )
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = currentCode,
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = colorScheme.primary
+                                )
+                                groupStatus?.let {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = {
+                                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                    clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Group Code", currentCode))
+                                    Toast.makeText(context, "Код скопирован: $currentCode", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Скопировать")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val link = "https://magmaxy.github.io/ScheduleXY/#/g/$currentCode"
+                                    val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(android.content.Intent.EXTRA_TEXT, "Присоединяйся к группе $targetName в #ScheduleXY:\n$link")
+                                    }
+                                    context.startActivity(android.content.Intent.createChooser(sendIntent, "Поделиться группой"))
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Ссылка")
+                            }
+                        }
+                        TextButton(
+                            onClick = {
+                                groupRepo.setSavedGroupCode(null)
+                                savedGroupCode = null
+                                groupStatus = null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Выйти из группы", color = colorScheme.error)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showGroupDialog = false }) {
+                    Text("Закрыть")
+                }
+            }
+        )
     }
 
     // Dialog for creating
