@@ -746,8 +746,31 @@ fun ScheduleScreen(
                                 clipboardManager.setText(AnnotatedString(textToCopy))
                                 Toast.makeText(context, "Расписание недели скопировано", Toast.LENGTH_SHORT).show()
                             },
+                            onAddHomeworkClick = if (notesRepository != null && !isTeacherMode) {
+                                {
+                                    val fallbackDay = if (activeDayIndex in 0..5) activeDayIndex else lastSingleDayIndex
+                                    dialogTargetDayIndex = fallbackDay
+                                    dialogDefaultType = NoteType.HOMEWORK
+                                    dialogDefaultLessonNum = null
+                                    dialogDefaultSubject = null
+                                    showNoteDialog = true
+                                }
+                            } else null,
+                            onAddNoteClick = if (notesRepository != null) {
+                                {
+                                    val fallbackDay = if (activeDayIndex in 0..5) activeDayIndex else lastSingleDayIndex
+                                    dialogTargetDayIndex = fallbackDay
+                                    dialogDefaultType = NoteType.NOTE
+                                    dialogDefaultLessonNum = null
+                                    dialogDefaultSubject = null
+                                    showNoteDialog = true
+                                }
+                            } else null,
                             onManageWeekNotesClick = if (notesRepository != null) {
-                                { noteMenuExpanded = true }
+                                {
+                                    val mondayIso = NotesTimeHelper.getDateIsoForDayIndex(currentSchedule?.weekStart, 0)
+                                    onNavigateToNotes(mondayIso)
+                                }
                             } else null
                         )
                     } else {

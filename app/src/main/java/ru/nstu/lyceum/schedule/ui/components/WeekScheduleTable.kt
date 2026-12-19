@@ -2,7 +2,12 @@ package ru.nstu.lyceum.schedule.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import ru.nstu.lyceum.schedule.R
 import androidx.compose.foundation.background
@@ -104,6 +109,8 @@ fun WeekScheduleTable(
     onRoomClick: ((dayIndex: Int, room: String, lessonNum: Int) -> Unit)? = null,
     onLessonCellClick: ((dayIndex: Int, lessonNum: Int) -> Unit)? = null,
     onCopyWeekClick: (() -> Unit)? = null,
+    onAddHomeworkClick: (() -> Unit)? = null,
+    onAddNoteClick: (() -> Unit)? = null,
     onManageWeekNotesClick: (() -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -285,20 +292,56 @@ fun WeekScheduleTable(
                             )
                         }
                     }
-                    if (onManageWeekNotesClick != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable { onManageWeekNotesClick() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Заметки недели",
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(15.dp)
-                            )
+                    if (onManageWeekNotesClick != null || onAddHomeworkClick != null || onAddNoteClick != null) {
+                        var tableNoteMenuExpanded by remember { mutableStateOf(false) }
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { tableNoteMenuExpanded = true },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Заметки недели",
+                                    tint = colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = tableNoteMenuExpanded,
+                                onDismissRequest = { tableNoteMenuExpanded = false },
+                                modifier = Modifier.background(colorScheme.surfaceContainerHigh)
+                            ) {
+                                if (!isTeacherMode && onAddHomeworkClick != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("Записать ДЗ", style = MaterialTheme.typography.bodyMedium) },
+                                        onClick = {
+                                            tableNoteMenuExpanded = false
+                                            onAddHomeworkClick()
+                                        }
+                                    )
+                                }
+                                if (onAddNoteClick != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("Своя заметка", style = MaterialTheme.typography.bodyMedium) },
+                                        onClick = {
+                                            tableNoteMenuExpanded = false
+                                            onAddNoteClick()
+                                        }
+                                    )
+                                }
+                                if (onManageWeekNotesClick != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("Управление заметками", style = MaterialTheme.typography.bodyMedium) },
+                                        onClick = {
+                                            tableNoteMenuExpanded = false
+                                            onManageWeekNotesClick()
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
