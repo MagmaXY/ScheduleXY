@@ -346,7 +346,7 @@ export const ArchivePage: React.FC = () => {
             </div>
           )}
 
-          <div className="flex-1 bg-[var(--md-surface)] mt-1 flex flex-col">
+          <div className="flex-1 bg-[var(--md-surface)] flex flex-col">
             {isLoading ? (
               <div className="py-20 text-center">
                 <div className="w-8 h-8 border-2 border-[var(--nika-subject)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
