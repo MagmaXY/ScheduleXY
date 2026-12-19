@@ -62,7 +62,7 @@ function areLessonsIdentical(
 
     const teacher1 = (sg1.teacher || '').trim().toLowerCase();
     const teacher2 = (sg2.teacher || '').trim().toLowerCase();
-    if (teacher1 !== teacher2) return false;
+    if (teacher1 && teacher2 && teacher1 !== teacher2) return false;
 
     const class1 = (sg1.className || '').trim().toLowerCase();
     const class2 = (sg2.className || '').trim().toLowerCase();

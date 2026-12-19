@@ -47,7 +47,9 @@ function areLessonsIdentical(
     if ((sg1.subject || '').trim().toLowerCase() !== (sg2.subject || '').trim().toLowerCase()) {
       return false;
     }
-    if ((sg1.teacher || '').trim().toLowerCase() !== (sg2.teacher || '').trim().toLowerCase()) {
+    const t1 = (sg1.teacher || '').trim().toLowerCase();
+    const t2 = (sg2.teacher || '').trim().toLowerCase();
+    if (t1 && t2 && t1 !== t2) {
       return false;
     }
     const c1 = (sg1.className || '').trim().toLowerCase();
