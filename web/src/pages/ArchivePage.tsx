@@ -292,31 +292,46 @@ export const ArchivePage: React.FC = () => {
             onDateClick={() => {
               navigate('/calendar', { state: { date: getArchiveIso() } });
             }}
+            weekActions={
+              archiveSchedule ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const text = formatWeekScheduleForCopy({
+                      scheduleResponse: archiveSchedule,
+                      fallbackWeekOffset: selectedArchiveWeek,
+                      isTeacherMode: isTeacher,
+                      targetName,
+                      showPairsSetting: showPairsSchedule,
+                    });
+                    if (!text) return;
+                    navigator.clipboard.writeText(text).then(() => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    });
+                  }}
+                  className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 transition-all"
+                  title="Скопировать расписание на неделю"
+                >
+                  {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                </button>
+              ) : undefined
+            }
           />
 
-          {archiveSchedule && (
-            <div className="flex items-center justify-end px-4 pt-1 pb-0.5 bg-[var(--md-surface)]">
+          {!effectiveWeekView && archiveSchedule && daySchedule && (
+            <div className="absolute right-2 top-[138px] z-20 flex flex-col items-center gap-1">
               <button
                 onClick={() => {
-                  const text = effectiveWeekView
-                    ? formatWeekScheduleForCopy({
-                        scheduleResponse: archiveSchedule,
-                        fallbackWeekOffset: selectedArchiveWeek,
-                        isTeacherMode: isTeacher,
-                        targetName,
-                        showPairsSetting: showPairsSchedule,
-                      })
-                    : daySchedule
-                    ? formatScheduleForCopy({
-                        dayTitle: `${daySchedule.dayName}, ${getArchiveDateLabel()}`,
-                        lessons: daySchedule.lessons,
-                        scheduleResponse: archiveSchedule,
-                        dayIndex: archiveDayIndex,
-                        isTeacherMode: isTeacher,
-                        targetName,
-                        showPairsSetting: showPairsSchedule,
-                      })
-                    : '';
+                  const text = formatScheduleForCopy({
+                    dayTitle: `${daySchedule.dayName}, ${getArchiveDateLabel()}`,
+                    lessons: daySchedule.lessons,
+                    scheduleResponse: archiveSchedule,
+                    dayIndex: archiveDayIndex,
+                    isTeacherMode: isTeacher,
+                    targetName,
+                    showPairsSetting: showPairsSchedule,
+                  });
                   if (!text) return;
                   navigator.clipboard.writeText(text).then(() => {
                     setCopied(true);
@@ -324,7 +339,7 @@ export const ArchivePage: React.FC = () => {
                   });
                 }}
                 className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 active:scale-95 transition-all"
-                title={effectiveWeekView ? 'Копировать расписание на неделю' : 'Копировать расписание'}
+                title="Скопировать расписание"
               >
                 {copied ? <Check className="w-5 h-5 text-green-500" /> : <Copy className="w-5 h-5" />}
               </button>
