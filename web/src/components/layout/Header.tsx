@@ -125,7 +125,9 @@ export const Header: React.FC<Props> = ({
             <button
               onClick={async () => {
                 try {
-                  if (location.pathname.startsWith('/calendar')) {
+                  if (location.pathname.startsWith('/notes')) {
+                    window.dispatchEvent(new CustomEvent('lyceum-refresh-notes'));
+                  } else if (location.pathname.startsWith('/calendar')) {
                     await lyceumApi.refreshEvents();
                   } else {
                     await lyceumApi.refreshSchedule();

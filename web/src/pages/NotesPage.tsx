@@ -5,7 +5,7 @@ import { useScheduleStore } from '../store/scheduleStore';
 import { TargetSelector } from '../components/schedule/TargetSelector';
 import { NoteEditDialog } from '../components/notes/NoteEditDialog';
 import { LinkifiedText } from '../components/common/LinkifiedText';
-import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RotateCcw } from 'lucide-react';
+import { Plus, Check, Edit3, Trash2, Clock, Paperclip, Download, Search, X, Share2, RotateCcw, Users, Copy } from 'lucide-react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { shareNoteViaSystem, resolveSharedNote } from '../utils/shareLink';
 import { ScheduleNote } from '../types/notes';
@@ -21,6 +21,16 @@ import {
   getMoodleSession,
   loginWithMoodle,
 } from '../services/classShareService';
+import {
+  getSavedGroupCode,
+  setSavedGroupCode,
+  createNoteGroup,
+  joinNoteGroup,
+  shareNoteToGroup,
+  fetchNewGroupNotes,
+  markGroupNotesImported,
+  GroupNoteDto,
+} from '../services/groupShareService';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { toLocalDateIso } from '../utils/dateUtils';
 import { resolveScheduleWeekOffset } from '../utils/scheduleNav';
@@ -58,7 +68,7 @@ export const NotesPage: React.FC = () => {
   const markTransferPending = useNotesStore((s) => s.markTransferPending);
   const updateNotes = useNotesStore((s) => s.updateNotes);
 
-  const { code: sharedCode } = useParams<{ code?: string }>();
+  const { code: sharedCode, groupCode: urlGroupCode } = useParams<{ code?: string; groupCode?: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const focusNoteId = searchParams.get('noteId');
@@ -108,6 +118,43 @@ export const NotesPage: React.FC = () => {
 
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [editingNote, setEditingNote] = useState<ScheduleNote | null>(null);
+  const [groupModalOpen, setGroupModalOpen] = useState(false);
+  const [savedGroupCode, setSavedGroupCodeState] = useState<string | null>(() => getSavedGroupCode());
+  const [groupCodeInput, setGroupCodeInput] = useState('');
+  const [groupStatusMsg, setGroupStatusMsg] = useState<string | null>(null);
+  const [pendingGroupNotes, setPendingGroupNotes] = useState<GroupNoteDto[]>([]);
+  const [selectedGroupNoteIds, setSelectedGroupNoteIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!urlGroupCode) return;
+    (async () => {
+      const res = await joinNoteGroup(urlGroupCode);
+      if (res.ok) {
+        setSavedGroupCodeState(urlGroupCode.trim().toUpperCase());
+        alert(`Вы подключились к группе ${urlGroupCode.trim().toUpperCase()}${res.name ? ` (${res.name})` : ''}`);
+      } else {
+        alert(res.error || 'Не удалось подключиться к группе');
+      }
+      navigate('/notes', { replace: true });
+    })();
+  }, [urlGroupCode, navigate]);
+
+  useEffect(() => {
+    const handler = async () => {
+      const code = getSavedGroupCode();
+      if (!code || isTeacherMode) return;
+      const localIds = new Set(notes.map((n) => n.id));
+      const fresh = await fetchNewGroupNotes(code, localIds);
+      if (fresh.length === 0) {
+        alert('Новых заметок в группе не найдено');
+        return;
+      }
+      setPendingGroupNotes(fresh);
+      setSelectedGroupNoteIds(new Set(fresh.map((n) => n.source_note_id)));
+    };
+    window.addEventListener('lyceum-refresh-notes', handler);
+    return () => window.removeEventListener('lyceum-refresh-notes', handler);
+  }, [notes, isTeacherMode]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -623,17 +670,215 @@ export const NotesPage: React.FC = () => {
         )}
       </div>
 
-      {/* Floating Action Button (FAB) in the bottom-right corner */}
-      <button
-        onClick={() => {
-          setEditingNote(null);
-          setIsDialogOpen(true);
-        }}
-        className="fixed bottom-24 right-5 z-30 w-14 h-14 rounded-2xl bg-[var(--nika-subject)] text-[var(--md-on-primary)] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
-        title="Создать заметку или ДЗ"
-      >
-        <Plus className="w-7 h-7" />
-      </button>
+      {/* Floating Action Buttons (FAB) in the bottom-right corner */}
+      <div className="fixed bottom-24 right-5 z-30 flex items-center gap-2.5">
+        {!isTeacherMode && (
+          <button
+            onClick={() => {
+              setGroupStatusMsg(null);
+              setGroupCodeInput(savedGroupCode || '');
+              setGroupModalOpen(true);
+            }}
+            className="h-12 px-3.5 rounded-2xl bg-[var(--md-surface)] border border-[var(--md-border)] text-[var(--md-text-primary)] shadow-lg flex items-center gap-1.5 hover:scale-105 active:scale-95 transition-all text-xs font-bold"
+            title="Группа для обмена заметками"
+          >
+            <Users className="w-4 h-4 text-[var(--nika-subject)]" />
+            <span>{savedGroupCode || 'Группа'}</span>
+          </button>
+        )}
+        <button
+          onClick={() => {
+            setEditingNote(null);
+            setIsDialogOpen(true);
+          }}
+          className="w-14 h-14 rounded-2xl bg-[var(--nika-subject)] text-[var(--md-on-primary)] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
+          title="Создать заметку или ДЗ"
+        >
+          <Plus className="w-7 h-7" />
+        </button>
+      </div>
+
+      {/* Group Modal */}
+      {groupModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl bg-[var(--md-surface)] border border-[var(--md-border)] p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[var(--md-text-primary)]">Группа заметок</h3>
+              <button onClick={() => setGroupModalOpen(false)} className="p-1 text-[var(--md-text-muted)]">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {savedGroupCode ? (
+              <div className="space-y-3 text-center">
+                <div className="text-xs text-[var(--md-text-muted)]">Ваш код группы:</div>
+                <div className="py-3 px-4 rounded-2xl bg-[var(--md-surface-variant)] text-2xl font-extrabold tracking-[0.35em] text-[var(--md-text-primary)]">
+                  {savedGroupCode}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(savedGroupCode);
+                      setGroupStatusMsg('Код скопирован');
+                    }}
+                    className="flex-1 py-2 px-3 rounded-xl bg-[var(--nika-subject)] text-[var(--md-on-primary)] text-xs font-bold flex items-center justify-center gap-1.5"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Скопировать</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      const url = `https://magmaxy.github.io/ScheduleXY/#/g/${savedGroupCode}`;
+                      if (navigator.share) {
+                        navigator.share({ title: 'Группа ScheduleXY', url }).catch(() => {});
+                      } else {
+                        navigator.clipboard.writeText(url);
+                        setGroupStatusMsg('Ссылка скопирована');
+                      }
+                    }}
+                    className="flex-1 py-2 px-3 rounded-xl border border-[var(--md-border)] text-[var(--md-text-primary)] text-xs font-bold flex items-center justify-center gap-1.5"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Ссылка</span>
+                  </button>
+                </div>
+                <button
+                  onClick={() => {
+                    setSavedGroupCode(null);
+                    setSavedGroupCodeState(null);
+                    setGroupCodeInput('');
+                    setGroupStatusMsg('Вы вышли из группы');
+                  }}
+                  className="w-full py-2 rounded-xl text-xs font-bold text-red-500 hover:bg-red-500/10"
+                >
+                  Выйти из группы
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={groupCodeInput}
+                    onChange={(e) => setGroupCodeInput(e.target.value.toUpperCase())}
+                    placeholder="Код группы (6 символов)"
+                    maxLength={8}
+                    className="flex-1 px-3 py-2 rounded-xl bg-[var(--md-surface-variant)] border border-[var(--md-border)] text-xs font-bold tracking-widest uppercase text-[var(--md-text-primary)] outline-none"
+                  />
+                  <button
+                    onClick={async () => {
+                      const res = await joinNoteGroup(groupCodeInput);
+                      if (res.ok) {
+                        setSavedGroupCodeState(groupCodeInput.trim().toUpperCase());
+                        setGroupStatusMsg(`Подключено${res.name ? `: ${res.name}` : ''}`);
+                      } else {
+                        setGroupStatusMsg(res.error || 'Ошибка');
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl bg-[var(--nika-subject)] text-[var(--md-on-primary)] text-xs font-bold"
+                  >
+                    Войти
+                  </button>
+                </div>
+                <button
+                  onClick={async () => {
+                    const code = await createNoteGroup(targetName);
+                    if (code) {
+                      setSavedGroupCodeState(code);
+                      setGroupCodeInput(code);
+                      setGroupStatusMsg('Группа создана!');
+                    } else {
+                      setGroupStatusMsg('Не удалось создать группу');
+                    }
+                  }}
+                  className="w-full py-2.5 rounded-xl border border-[var(--md-border)] text-xs font-bold text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]"
+                >
+                  Создать новую группу
+                </button>
+              </div>
+            )}
+
+            {groupStatusMsg && (
+              <p className="text-xs text-center font-medium text-[var(--nika-subject)]">{groupStatusMsg}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Pending Group Notes Import Modal */}
+      {pendingGroupNotes.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-[var(--md-surface)] border border-[var(--md-border)] p-5 shadow-2xl space-y-3">
+            <h3 className="text-base font-bold text-[var(--md-text-primary)]">
+              Новые заметки в группе ({pendingGroupNotes.length})
+            </h3>
+            <div className="max-h-64 overflow-y-auto space-y-2">
+              {pendingGroupNotes.map((gn) => {
+                const checked = selectedGroupNoteIds.has(gn.source_note_id);
+                return (
+                  <label
+                    key={gn.source_note_id}
+                    className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--md-surface-variant)]/50 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        const next = new Set(selectedGroupNoteIds);
+                        if (e.target.checked) next.add(gn.source_note_id);
+                        else next.delete(gn.source_note_id);
+                        setSelectedGroupNoteIds(next);
+                      }}
+                      className="mt-0.5 accent-[var(--nika-subject)]"
+                    />
+                    <div className="min-w-0 flex-1 text-xs">
+                      <div className="font-bold text-[var(--md-text-primary)]">
+                        {gn.subject || (gn.note_type === 'homework' ? 'ДЗ' : 'Заметка')} · {gn.note_date}
+                      </div>
+                      <div className="text-[var(--md-text-secondary)] line-clamp-2">{gn.text}</div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  markGroupNotesImported(pendingGroupNotes.map((n) => n.source_note_id));
+                  setPendingGroupNotes([]);
+                }}
+                className="flex-1 py-2 rounded-xl border border-[var(--md-border)] text-xs font-bold text-[var(--md-text-secondary)]"
+              >
+                Пропустить
+              </button>
+              <button
+                onClick={() => {
+                  for (const gn of pendingGroupNotes) {
+                    if (selectedGroupNoteIds.has(gn.source_note_id)) {
+                      addNote({
+                        targetName: gn.class_name || targetName,
+                        type: gn.note_type,
+                        subject: gn.subject || undefined,
+                        subgroup: gn.subgroup || undefined,
+                        date: gn.note_date,
+                        slotType: gn.slot_type,
+                        lessonNum: gn.lesson_num || undefined,
+                        text: gn.text,
+                        isCompleted: false,
+                      });
+                    }
+                  }
+                  markGroupNotesImported(pendingGroupNotes.map((n) => n.source_note_id));
+                  setPendingGroupNotes([]);
+                }}
+                className="flex-1 py-2 rounded-xl bg-[var(--nika-subject)] text-[var(--md-on-primary)] text-xs font-bold"
+              >
+                Добавить выбранные
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Dialog */}
       {isDialogOpen && (

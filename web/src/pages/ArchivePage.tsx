@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useScheduleStore } from '../store/scheduleStore';
 import { usePreferencesStore } from '../store/preferencesStore';
 import { TargetSelector } from '../components/schedule/TargetSelector';
+import { Copy, Check } from 'lucide-react';
 import { DaySelector } from '../components/common/DaySelector';
 import { LessonCard } from '../components/schedule/LessonCard';
 import { PairCard } from '../components/schedule/PairCard';
@@ -191,7 +192,32 @@ export const ArchivePage: React.FC = () => {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const [copied, setCopied] = useState(false);
+
+  const handleCopyArchiveSchedule = () => {
+    if (!daySchedule) return;
+    const lines: string[] = [
+      `📅 ${daySchedule.dayName}, ${getArchiveDateLabel()} (${targetName})`,
+      '',
+    ];
+    for (const lsn of daySchedule.lessons) {
+      if (lsn.subgroups.length === 0) continue;
+      const parts = lsn.subgroups.map((sg) => {
+        const sub = sg.subject || '';
+        const t = sg.teacher ? ` (${sg.teacher})` : '';
+        const r = sg.room ? ` [${sg.room}]` : '';
+        const lbl = sg.label ? `${sg.label}: ` : '';
+        return `${lbl}${sub}${t}${r}`;
+      });
+      lines.push(`${lsn.num}. ${parts.join(' / ')}`);
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return () => window.removeEventListener('keydown', handleKeyDown);
   }, [archiveDayIndex, setArchiveDayIndex, effectiveWeekView, canUseWeekView]);
 
   // Touch and LMB mouse drag swipe handling (includes "Вся" in cycle when available)
@@ -199,6 +225,31 @@ export const ArchivePage: React.FC = () => {
     onSwipeLeft: goNextInCycle,
     onSwipeRight: goPrevInCycle,
   });
+
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyArchiveSchedule = () => {
+    if (!daySchedule) return;
+    const lines: string[] = [
+      `📅 ${daySchedule.dayName}, ${getArchiveDateLabel()} (${targetName})`,
+      '',
+    ];
+    for (const lsn of daySchedule.lessons) {
+      if (lsn.subgroups.length === 0) continue;
+      const parts = lsn.subgroups.map((sg) => {
+        const sub = sg.subject || '';
+        const t = sg.teacher ? ` (${sg.teacher})` : '';
+        const r = sg.room ? ` [${sg.room}]` : '';
+        const lbl = sg.label ? `${sg.label}: ` : '';
+        return `${lbl}${sub}${t}${r}`;
+      });
+      lines.push(`${lsn.num}. ${parts.join(' / ')}`);
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
 
   return (
     <div
@@ -216,7 +267,32 @@ export const ArchivePage: React.FC = () => {
               <div data-no-swipe="true" className="flex items-center h-8 gap-1 ml-1 overflow-x-auto scrollbar-none">
                 {weekOptions.map((opt) => {
                   const isSelected = opt.weekParam === selectedArchiveWeek;
-                  return (
+                  const [copied, setCopied] = useState(false);
+
+  const handleCopyArchiveSchedule = () => {
+    if (!daySchedule) return;
+    const lines: string[] = [
+      `📅 ${daySchedule.dayName}, ${getArchiveDateLabel()} (${targetName})`,
+      '',
+    ];
+    for (const lsn of daySchedule.lessons) {
+      if (lsn.subgroups.length === 0) continue;
+      const parts = lsn.subgroups.map((sg) => {
+        const sub = sg.subject || '';
+        const t = sg.teacher ? ` (${sg.teacher})` : '';
+        const r = sg.room ? ` [${sg.room}]` : '';
+        const lbl = sg.label ? `${sg.label}: ` : '';
+        return `${lbl}${sub}${t}${r}`;
+      });
+      lines.push(`${lsn.num}. ${parts.join(' / ')}`);
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return (
                     <button
                       key={opt.weekParam}
                       onClick={() => handleSelectWeek(opt.weekParam)}
@@ -267,6 +343,18 @@ export const ArchivePage: React.FC = () => {
             }}
           />
 
+          {!effectiveWeekView && daySchedule && (
+            <div className="flex items-center justify-end px-4 pt-1 pb-0.5 bg-[var(--md-surface)]">
+              <button
+                onClick={handleCopyArchiveSchedule}
+                className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)]/60 active:scale-95 transition-all"
+                title="Копировать расписание"
+              >
+                {copied ? <Check className="w-5 h-5 text-green-500" /> : <Copy className="w-5 h-5" />}
+              </button>
+            </div>
+          )}
+
           <div className="flex-1 bg-[var(--md-surface)] mt-1 flex flex-col">
             {isLoading ? (
               <div className="py-20 text-center">
@@ -312,7 +400,32 @@ export const ArchivePage: React.FC = () => {
                           item.secondLesson.num
                         );
 
-                        return (
+                        const [copied, setCopied] = useState(false);
+
+  const handleCopyArchiveSchedule = () => {
+    if (!daySchedule) return;
+    const lines: string[] = [
+      `📅 ${daySchedule.dayName}, ${getArchiveDateLabel()} (${targetName})`,
+      '',
+    ];
+    for (const lsn of daySchedule.lessons) {
+      if (lsn.subgroups.length === 0) continue;
+      const parts = lsn.subgroups.map((sg) => {
+        const sub = sg.subject || '';
+        const t = sg.teacher ? ` (${sg.teacher})` : '';
+        const r = sg.room ? ` [${sg.room}]` : '';
+        const lbl = sg.label ? `${sg.label}: ` : '';
+        return `${lbl}${sub}${t}${r}`;
+      });
+      lines.push(`${lsn.num}. ${parts.join(' / ')}`);
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return (
                           <PairCard
                             key={idx}
                             pairNum={item.pairNum}
@@ -337,7 +450,32 @@ export const ArchivePage: React.FC = () => {
                         item.lesson.num
                       );
 
-                      return (
+                      const [copied, setCopied] = useState(false);
+
+  const handleCopyArchiveSchedule = () => {
+    if (!daySchedule) return;
+    const lines: string[] = [
+      `📅 ${daySchedule.dayName}, ${getArchiveDateLabel()} (${targetName})`,
+      '',
+    ];
+    for (const lsn of daySchedule.lessons) {
+      if (lsn.subgroups.length === 0) continue;
+      const parts = lsn.subgroups.map((sg) => {
+        const sub = sg.subject || '';
+        const t = sg.teacher ? ` (${sg.teacher})` : '';
+        const r = sg.room ? ` [${sg.room}]` : '';
+        const lbl = sg.label ? `${sg.label}: ` : '';
+        return `${lbl}${sub}${t}${r}`;
+      });
+      lines.push(`${lsn.num}. ${parts.join(' / ')}`);
+    }
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return (
                         <LessonCard
                           key={idx}
                           lesson={item.lesson}

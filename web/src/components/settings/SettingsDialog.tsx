@@ -221,7 +221,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
                 type="checkbox"
                 checked={showPairsSchedule}
                 onChange={(e) => setShowPairsSchedule(e.target.checked)}
-                className="w-5 h-5 rounded text-[var(--nika-subject)] cursor-pointer"
+                className="w-5 h-5 rounded accent-[var(--nika-subject)] cursor-pointer"
               />
             </div>
 
@@ -233,7 +233,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
                 type="checkbox"
                 checked={statusBarPairsMode}
                 onChange={(e) => setStatusBarPairsMode(e.target.checked)}
-                className="w-5 h-5 rounded text-[var(--nika-subject)] cursor-pointer"
+                className="w-5 h-5 rounded accent-[var(--nika-subject)] cursor-pointer"
               />
             </div>
 
@@ -245,7 +245,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
                 type="checkbox"
                 checked={overlaySwipeAnimation}
                 onChange={(e) => setOverlaySwipeAnimation(e.target.checked)}
-                className="w-5 h-5 rounded text-[var(--nika-subject)] cursor-pointer"
+                className="w-5 h-5 rounded accent-[var(--nika-subject)] cursor-pointer"
               />
             </div>
           </div>
@@ -260,7 +260,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
                 type="checkbox"
                 checked={copyIncludeHomework}
                 onChange={(e) => setCopyIncludeHomework(e.target.checked)}
-                className="w-5 h-5 rounded text-[var(--nika-subject)] cursor-pointer"
+                className="w-5 h-5 rounded accent-[var(--nika-subject)] cursor-pointer"
               />
             </div>
 
@@ -272,7 +272,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
                 type="checkbox"
                 checked={copyIncludeNotes}
                 onChange={(e) => setCopyIncludeNotes(e.target.checked)}
-                className="w-5 h-5 rounded text-[var(--nika-subject)] cursor-pointer"
+                className="w-5 h-5 rounded accent-[var(--nika-subject)] cursor-pointer"
               />
             </div>
           </div>

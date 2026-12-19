@@ -78,3 +78,49 @@ CREATE TRIGGER trg_cleanup_expired_shared_notes
 --   '0 3 * * *',
 --   $$DELETE FROM public.shared_notes WHERE expires_at < now();$$
 -- );
+
+-- ============================================================
+-- Shared Note Groups (rooms by 6-char invite code)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS public.note_groups (
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.group_notes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  group_code TEXT NOT NULL REFERENCES public.note_groups(code) ON DELETE CASCADE,
+  source_note_id TEXT NOT NULL,
+  class_name TEXT NOT NULL DEFAULT '',
+  note_type TEXT NOT NULL DEFAULT 'homework',
+  subject TEXT,
+  subgroup INT,
+  note_date TEXT NOT NULL,
+  slot_type TEXT NOT NULL DEFAULT 'lesson',
+  lesson_num INT,
+  text TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (group_code, source_note_id)
+);
+
+ALTER TABLE public.note_groups ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.group_notes ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'note_groups' AND policyname = 'Public read note_groups') THEN
+    CREATE POLICY "Public read note_groups" ON public.note_groups FOR SELECT USING (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'note_groups' AND policyname = 'Public insert note_groups') THEN
+    CREATE POLICY "Public insert note_groups" ON public.note_groups FOR INSERT WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'group_notes' AND policyname = 'Public read group_notes') THEN
+    CREATE POLICY "Public read group_notes" ON public.group_notes FOR SELECT USING (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'group_notes' AND policyname = 'Public insert group_notes') THEN
+    CREATE POLICY "Public insert group_notes" ON public.group_notes FOR INSERT WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'group_notes' AND policyname = 'Public update group_notes') THEN
+    CREATE POLICY "Public update group_notes" ON public.group_notes FOR UPDATE USING (true);
+  END IF;
+END $$;

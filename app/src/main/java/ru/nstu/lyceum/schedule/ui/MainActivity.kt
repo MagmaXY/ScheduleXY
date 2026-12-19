@@ -137,6 +137,24 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        // Check if intent is a group invite link: https://magmaxy.github.io/ScheduleXY/#/g/<code>
+        if (dataUri != null && dataUri.scheme == "https" && dataUri.host == "magmaxy.github.io") {
+            val fragment = dataUri.fragment ?: ""
+            if (fragment.contains("/g/")) {
+                val gCode = fragment.substringAfter("/g/").substringBefore("?").trim('/')
+                if (gCode.isNotBlank()) {
+                    intent.data = null
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                        val repo = ru.nstu.lyceum.schedule.data.sync.GroupShareRepository(this@MainActivity)
+                        val (ok, msg) = repo.joinGroup(gCode)
+                        Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                        if (ok) pendingNotificationTab = 2
+                    }
+                    return
+                }
+            }
+        }
+
         // Check if intent is a shared note link: https://magmaxy.github.io/ScheduleXY/#/s/<code>
         if (dataUri != null && dataUri.scheme == "https" && dataUri.host == "magmaxy.github.io") {
             val fragment = dataUri.fragment ?: ""
@@ -808,7 +826,21 @@ class MainActivity : ComponentActivity() {
                                 Toast.makeText(this@MainActivity, "Обновление...", Toast.LENGTH_SHORT).show()
                                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                                     try {
-                                        if (currentTab == 1) {
+                                        if (currentTab == 2) {
+                                            val groupRepo = ru.nstu.lyceum.schedule.data.sync.GroupShareRepository(this@MainActivity)
+                                            val gCode = groupRepo.getSavedGroupCode()
+                                            if (!gCode.isNullOrBlank()) {
+                                                val localIds = app.notesRepository.allNotes.value.map { it.id }.toSet()
+                                                val fresh = groupRepo.fetchNewGroupNotes(gCode, localIds)
+                                                if (fresh.isNotEmpty()) {
+                                                    fresh.forEach { app.notesRepository.addNote(it) }
+                                                    groupRepo.markImported(fresh.map { it.id })
+                                                    Toast.makeText(this@MainActivity, "Добавлено заметок из группы: ${fresh.size}", Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    Toast.makeText(this@MainActivity, "Новых заметок в группе нет", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        } else if (currentTab == 1) {
                                             app.apiService.refreshEvents()
                                         } else {
                                             app.apiService.refreshSchedule()

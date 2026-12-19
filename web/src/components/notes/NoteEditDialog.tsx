@@ -447,7 +447,6 @@ export const NoteEditDialog: React.FC<Props> = ({
                     <button
                       key={num}
                       type="button"
-                      disabled={isPast}
                       onClick={() => handleSelectLessonNum(num)}
                       className={`w-8 h-8 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center justify-center ${
                         isSel
