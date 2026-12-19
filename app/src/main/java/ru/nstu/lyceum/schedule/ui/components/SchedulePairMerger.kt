@@ -60,11 +60,11 @@ object SchedulePairMerger {
                 val canPair = when {
                     isSeniorClass -> true
                     isTeacherMode -> {
-                        // Check if teacher has lessons with the same senior class in both slots
+                        // Combine when metadata looks identical for the user OR same senior class
                         val c1 = l1.subgroups.mapNotNull { it.className?.trim() }.filter { it.isNotBlank() }.distinct()
                         val c2 = l2.subgroups.mapNotNull { it.className?.trim() }.filter { it.isNotBlank() }.distinct()
                         val common = c1.intersect(c2.toSet())
-                        common.isNotEmpty() && common.any { it.startsWith("9") || it.startsWith("10") || it.startsWith("11") }
+                        areLessonsIdentical(l1, l2) || (common.isNotEmpty() && common.any { it.startsWith("9") || it.startsWith("10") || it.startsWith("11") })
                     }
                     else -> false
                 }

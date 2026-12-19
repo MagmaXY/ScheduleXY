@@ -1,5 +1,7 @@
 package ru.nstu.lyceum.schedule.ui
 
+import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
 
@@ -319,6 +321,8 @@ class MainActivity : ComponentActivity() {
                 var currentApkSha256 by remember { mutableStateOf<String?>(null) }
                 var availableUpdate by remember { mutableStateOf(updateManager.getCachedAvailableRelease()) }
                 var updateDialogRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
+                var incomingGroupNotes by remember { mutableStateOf<List<ru.nstu.lyceum.schedule.data.local.ScheduleNote>>(emptyList()) }
+                var selectedGroupNoteIds by remember { mutableStateOf<Set<String>>(emptySet()) }
                 var autoUpdateEnabled by remember { mutableStateOf(prefs.autoUpdateCheckEnabled) }
                 var lastUpdateCheckTime by remember { mutableStateOf(prefs.lastUpdateCheckTime) }
                 var isCheckingUpdate by remember { mutableStateOf(false) }
@@ -833,9 +837,8 @@ class MainActivity : ComponentActivity() {
                                                 val localIds = app.notesRepository.allNotes.value.map { it.id }.toSet()
                                                 val fresh = groupRepo.fetchNewGroupNotes(gCode, localIds)
                                                 if (fresh.isNotEmpty()) {
-                                                    fresh.forEach { app.notesRepository.addNote(it) }
-                                                    groupRepo.markImported(fresh.map { it.id })
-                                                    Toast.makeText(this@MainActivity, "Добавлено заметок из группы: ${fresh.size}", Toast.LENGTH_SHORT).show()
+                                                    incomingGroupNotes = fresh
+                                                    selectedGroupNoteIds = fresh.map { it.id }.toSet()
                                                 } else {
                                                     Toast.makeText(this@MainActivity, "Новых заметок в группе нет", Toast.LENGTH_SHORT).show()
                                                 }
@@ -1261,6 +1264,96 @@ class MainActivity : ComponentActivity() {
                                 updateDialogRelease = rel
                             },
                             onDismiss = { showSettingsDialog = false }
+                        )
+                    }
+
+                    if (incomingGroupNotes.isNotEmpty()) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { incomingGroupNotes = emptyList() },
+                            title = {
+                                androidx.compose.material3.Text("Новые заметки в группе (${incomingGroupNotes.size})")
+                            },
+                            text = {
+                                androidx.compose.foundation.layout.Column(
+                                    modifier = androidx.compose.ui.Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                                ) {
+                                    incomingGroupNotes.forEach { n ->
+                                        val checked = selectedGroupNoteIds.contains(n.id)
+                                        androidx.compose.foundation.layout.Row(
+                                            modifier = androidx.compose.ui.Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    selectedGroupNoteIds = if (checked) {
+                                                        selectedGroupNoteIds - n.id
+                                                    } else {
+                                                        selectedGroupNoteIds + n.id
+                                                    }
+                                                }
+                                                .padding(vertical = 4.dp),
+                                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                        ) {
+                                            androidx.compose.material3.Checkbox(
+                                                checked = checked,
+                                                onCheckedChange = { isChk ->
+                                                    selectedGroupNoteIds = if (isChk) {
+                                                        selectedGroupNoteIds + n.id
+                                                    } else {
+                                                        selectedGroupNoteIds - n.id
+                                                    }
+                                                }
+                                            )
+                                            androidx.compose.foundation.layout.Column(modifier = androidx.compose.ui.Modifier.weight(1f)) {
+                                                val prefix = if (n.type == ru.nstu.lyceum.schedule.data.local.NoteType.HOMEWORK) {
+                                                    "📚 ${n.subject ?: "ДЗ"}"
+                                                } else {
+                                                    "📝 Заметка"
+                                                }
+                                                androidx.compose.material3.Text(
+                                                    text = "$prefix (${n.date})",
+                                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium
+                                                )
+                                                androidx.compose.material3.Text(
+                                                    text = n.text,
+                                                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                                    maxLines = 2
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        val groupRepo = ru.nstu.lyceum.schedule.data.sync.GroupShareRepository(this@MainActivity)
+                                        val toAdd = incomingGroupNotes.filter { selectedGroupNoteIds.contains(it.id) }
+                                        toAdd.forEach { app.notesRepository.addNote(it) }
+                                        groupRepo.markImported(incomingGroupNotes.map { it.id })
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            "Добавлено заметок из группы: ${toAdd.size}",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        incomingGroupNotes = emptyList()
+                                    }
+                                ) {
+                                    androidx.compose.material3.Text("Добавить выбранные")
+                                }
+                            },
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        val groupRepo = ru.nstu.lyceum.schedule.data.sync.GroupShareRepository(this@MainActivity)
+                                        groupRepo.markImported(incomingGroupNotes.map { it.id })
+                                        incomingGroupNotes = emptyList()
+                                    }
+                                ) {
+                                    androidx.compose.material3.Text("Пропустить")
+                                }
+                            }
                         )
                     }
 

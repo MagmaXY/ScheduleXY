@@ -52,6 +52,17 @@ export function processLessons(
       if (isSeniorClass) {
         canPair = true;
       } else if (isTeacherMode) {
+        const sameMeta =
+          l1.subgroups.length > 0 &&
+          l1.subgroups.length === l2.subgroups.length &&
+          l1.subgroups.every((s, idx) => {
+            const s2 = l2.subgroups[idx];
+            return (
+              (s.subject || '').trim().toLowerCase() === (s2?.subject || '').trim().toLowerCase() &&
+              (s.className || '').trim().toLowerCase() === (s2?.className || '').trim().toLowerCase() &&
+              (s.room || '').trim().toLowerCase() === (s2?.room || '').trim().toLowerCase()
+            );
+          });
         const c1 = Array.from(
           new Set(
             l1.subgroups.map((s) => s.className?.trim()).filter(Boolean)
@@ -64,11 +75,12 @@ export function processLessons(
         );
         const common = c1.filter((c) => c2.includes(c));
         canPair =
-          common.length > 0 &&
-          common.some(
-            (c) =>
-              c?.startsWith('9') || c?.startsWith('10') || c?.startsWith('11')
-          );
+          sameMeta ||
+          (common.length > 0 &&
+            common.some(
+              (c) =>
+                c?.startsWith('9') || c?.startsWith('10') || c?.startsWith('11')
+            ));
       }
 
       if (canPair) {
