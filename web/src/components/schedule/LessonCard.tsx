@@ -111,14 +111,14 @@ export const LessonCard: React.FC<Props> = ({
               <div className="font-bold text-[14.5px] text-[var(--nika-cancel)] line-through">
                 {displaySubject !== '—' ? displaySubject : 'Урок отменен'}
               </div>
-              {lesson.subgroups.length === 0 ? (
+              {effectiveSubgroups.length === 0 ? (
                 <div className="text-xs text-[var(--nika-cancel)] mt-0.5">
                   Урок отменен
                 </div>
               ) : (
                 <div className="space-y-1 mt-0.5">
-                  {lesson.subgroups.map((sg, idx) => {
-                    const sgChange = findChangeForSubgroup(sg, changes, lesson.subgroups);
+                  {effectiveSubgroups.map((sg, idx) => {
+                    const sgChange = findChangeForSubgroup(sg, changes, effectiveSubgroups);
                     const teacher = sg.teacher || sgChange?.teacher;
                     const className = sg.className || sgChange?.className;
                     const rawRoom = sg.room || sgChange?.room;
@@ -181,11 +181,11 @@ export const LessonCard: React.FC<Props> = ({
             </div>
           ) : (
             <div className="space-y-1.5">
-              {lesson.subgroups.map((sg, idx) => {
+              {effectiveSubgroups.map((sg, idx) => {
                 const sgChange = findChangeForSubgroup(
                   sg,
                   changes,
-                  lesson.subgroups
+                  effectiveSubgroups
                 );
                 const isSgCancelled = Boolean(sgChange && isCancelledLesson(sgChange));
 
@@ -239,7 +239,7 @@ export const LessonCard: React.FC<Props> = ({
                     ? sgChange.teacher
                     : sg.teacher?.trim()
                     ? sg.teacher
-                    : lesson.subgroups.length <= 1
+                    : effectiveSubgroups.length <= 1
                     ? changes.find((c) => c.teacher?.trim())?.teacher
                     : undefined;
                 const displayRoom =
@@ -247,7 +247,7 @@ export const LessonCard: React.FC<Props> = ({
                     ? sgChange.room
                     : sg.room?.trim()
                     ? sg.room
-                    : lesson.subgroups.length <= 1
+                    : effectiveSubgroups.length <= 1
                     ? changes.find((c) => c.room?.trim())?.room
                     : undefined;
                 const displayClass =
@@ -255,7 +255,7 @@ export const LessonCard: React.FC<Props> = ({
                     ? sgChange.className
                     : sg.className?.trim()
                     ? sg.className
-                    : lesson.subgroups.length <= 1
+                    : effectiveSubgroups.length <= 1
                     ? changes.find((c) => c.className?.trim())?.className
                     : undefined;
 
