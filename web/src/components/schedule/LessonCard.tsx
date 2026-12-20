@@ -62,8 +62,20 @@ export const LessonCard: React.FC<Props> = ({
     ? 'bg-[var(--nika-change-bg)]'
     : 'bg-transparent';
 
+  const effectiveSubgroups =
+    lesson.subgroups.length === 0 && changes.length > 0
+      ? changes.map((c) => ({
+          label: c.group || c.subgroup || c.label || '',
+          subject: c.subject || '',
+          teacher: c.teacher || '',
+          room: c.room || '',
+          className: c.className || '',
+        }))
+      : lesson.subgroups;
+
   const times = lesson.time.split(/–|-/);
-  const displaySubject = getLessonDisplaySubject(lesson);
+  const displaySubject =
+    effectiveSubgroups.find((s) => s.subject?.trim())?.subject || getLessonDisplaySubject(lesson);
 
   return (
     <div
@@ -92,7 +104,7 @@ export const LessonCard: React.FC<Props> = ({
 
         {/* 3. Content Column */}
         <div className="flex-1 min-w-0">
-          {lesson.subgroups.length === 0 ? (
+          {effectiveSubgroups.length === 0 ? (
             <div className="text-sm text-[var(--md-text-muted)]">—</div>
           ) : isTotalCancelled ? (
             <div>
