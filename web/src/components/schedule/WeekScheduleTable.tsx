@@ -500,7 +500,7 @@ export const WeekScheduleTable: React.FC<Props> = ({
                     (it) => it.type === 'pair' && it.pairNum === row.pairNum
                   );
                   const unifiedIdentical = Boolean(
-                    pairEntry && l1 && l2 && areLessonsIdentical(l1, l2, ch1, ch2)
+                    l1 && l2 && areLessonsIdentical(l1, l2, ch1, ch2)
                   );
 
                   if (unifiedIdentical && l1) {
