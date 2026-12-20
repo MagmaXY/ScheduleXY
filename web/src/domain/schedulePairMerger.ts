@@ -53,7 +53,6 @@ export function processLessons(
         canPair = true;
       } else if (isTeacherMode) {
         const sameMeta =
-          l1.subgroups.length > 0 &&
           l1.subgroups.length === l2.subgroups.length &&
           l1.subgroups.every((s, idx) => {
             const s2 = l2.subgroups[idx];
