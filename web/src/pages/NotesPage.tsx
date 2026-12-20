@@ -758,7 +758,12 @@ export const NotesPage: React.FC = () => {
 
       {/* Share choice modal (Group vs Link) */}
       {shareChoiceNote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShareChoiceNote(null);
+          }}
+        >
           <div className="w-full max-w-xs rounded-3xl bg-[var(--md-surface)] border border-[var(--md-border)] p-5 shadow-2xl space-y-2.5">
             <h3 className="text-base font-bold text-[var(--md-text-primary)] mb-2">Поделиться</h3>
             <button
@@ -818,7 +823,12 @@ export const NotesPage: React.FC = () => {
 
       {/* Group Modal */}
       {groupModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setGroupModalOpen(false);
+          }}
+        >
           <div className="w-full max-w-sm rounded-3xl bg-[var(--md-surface)] border border-[var(--md-border)] p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[var(--md-text-primary)]">Группа заметок</h3>
