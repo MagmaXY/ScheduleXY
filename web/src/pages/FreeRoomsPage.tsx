@@ -320,7 +320,7 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
                     type="button"
                     key={room}
                     onClick={() => {
-                      const cls = occupancyText.split(/[—–,(\s]+/)[0]?.trim();
+                      const cls = occupancyText.split(/[—–,:(\s]+/)[0]?.trim();
                       if (cls) {
                         setTargetType('class');
                         setTargetName(cls);

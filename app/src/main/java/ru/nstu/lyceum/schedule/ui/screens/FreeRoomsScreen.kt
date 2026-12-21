@@ -387,7 +387,7 @@ fun FreeRoomsScreen(
                                     .fillMaxWidth()
                                     .padding(vertical = 2.dp)
                                     .clickable {
-                                        val cls = occupancy.split(Regex("[—–,(\\s]+")).firstOrNull()?.trim()
+                                        val cls = occupancy.split(Regex("[—–,:(\\s]+")).firstOrNull()?.trim()
                                         if (!cls.isNullOrBlank()) onClassClick?.invoke(cls)
                                     },
                                 shape = RoundedCornerShape(8.dp),
