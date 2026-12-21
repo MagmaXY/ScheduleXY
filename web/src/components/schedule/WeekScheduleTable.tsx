@@ -204,7 +204,7 @@ export const WeekScheduleTable: React.FC<Props> = ({
 
   if (rows.length === 0) {
     return (
-      <div className="py-20 text-center px-4 bg-[var(--md-surface)] flex-1">
+      <div className="py-20 text-center px-4 bg-[var(--md-background)] flex-1">
         <p className="text-sm font-bold text-[var(--md-text-primary)]">
           На эту неделю занятий нет
         </p>
@@ -225,7 +225,7 @@ export const WeekScheduleTable: React.FC<Props> = ({
       : null;
 
   return (
-    <div className="w-full overflow-x-auto bg-[var(--md-surface)] flex-1">
+    <div className="w-full overflow-x-auto bg-[var(--md-background)] flex-1">
       <table className="w-full min-w-[920px] table-fixed border-collapse">
         <thead>
           <tr className="bg-[var(--md-surface)] border-b border-[var(--md-border-light)]">
