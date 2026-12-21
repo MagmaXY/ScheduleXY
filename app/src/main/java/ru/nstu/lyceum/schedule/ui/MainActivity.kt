@@ -1010,6 +1010,10 @@ class MainActivity : ComponentActivity() {
                                             loadArchive(weekOffset)
                                             currentTab = 4
                                         }
+                                    },
+                                    onOpenNote = { note ->
+                                        notesTargetDateFocus = note.date
+                                        currentTab = 2
                                     }
                                 )
 
