@@ -36,6 +36,7 @@ interface Props {
   initialSubject?: string;
   initialLessonNum?: number | null;
   initialSlotType?: SlotType;
+  initialType?: NoteType;
   existingNote?: ScheduleNote | null;
   onSave: (note: Omit<ScheduleNote, 'id' | 'createdAt'>) => void;
   onDelete?: (id: string) => void;
@@ -74,6 +75,7 @@ export const NoteEditDialog: React.FC<Props> = ({
   initialSubject = '',
   initialLessonNum = null,
   initialSlotType = 'lesson',
+  initialType,
   existingNote,
   onSave,
   onDelete,
@@ -90,7 +92,7 @@ export const NoteEditDialog: React.FC<Props> = ({
   // Ensure initial date is not before today
   const safeInitialDate = existingNote?.date || (initialDate < todayIso ? todayIso : initialDate);
 
-  const [type, setType] = useState<NoteType>(existingNote?.type || 'homework');
+  const [type, setType] = useState<NoteType>(existingNote?.type || initialType || 'homework');
   const [date, setDate] = useState(safeInitialDate);
   const [slotType, setSlotType] = useState<SlotType>(
     existingNote?.slotType || (type === 'homework' ? 'lesson' : initialSlotType)

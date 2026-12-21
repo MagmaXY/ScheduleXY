@@ -103,8 +103,8 @@ export const LessonCard: React.FC<Props> = ({
         </div>
 
         {/* 3. Content Column (desktop: notes sit to the right of subject) */}
-        <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-start lg:gap-4">
-          <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-start lg:gap-6">
+          <div className="lg:w-[280px] lg:shrink-0 min-w-0">
           {effectiveSubgroups.length === 0 ? (
             <div className="text-sm text-[var(--md-text-muted)]">—</div>
           ) : isTotalCancelled ? (
@@ -364,7 +364,7 @@ export const LessonCard: React.FC<Props> = ({
 
           {/* Notes for this lesson */}
           {notes && notes.length > 0 && (
-            <div className="pt-1.5 lg:pt-0 lg:w-[44%] lg:shrink-0 lg:pr-10 space-y-1">
+            <div className="pt-1.5 lg:pt-0 flex-1 min-w-0 lg:pr-10 space-y-1">
               {notes.map((note) => (
                 <div
                   key={note.id}

@@ -126,6 +126,7 @@ export const NotesPage: React.FC = () => {
   const [editingNote, setEditingNote] = useState<ScheduleNote | null>(null);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [dialogInitialType, setDialogInitialType] = useState<'homework' | 'note'>('homework');
   const [shareChoiceNote, setShareChoiceNote] = useState<ScheduleNote | null>(null);
   const [savedGroupCode, setSavedGroupCodeState] = useState<string | null>(() => getSavedGroupCode());
   const [groupCodeInput, setGroupCodeInput] = useState('');
@@ -722,6 +723,7 @@ export const NotesPage: React.FC = () => {
                   onClick={() => {
                     setAddMenuOpen(false);
                     setEditingNote(null);
+                    setDialogInitialType('homework');
                     setIsDialogOpen(true);
                   }}
                   className="w-full text-left px-4 py-2.5 text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
@@ -733,6 +735,7 @@ export const NotesPage: React.FC = () => {
                   onClick={() => {
                     setAddMenuOpen(false);
                     setEditingNote(null);
+                    setDialogInitialType('note');
                     setIsDialogOpen(true);
                   }}
                   className="w-full text-left px-4 py-2.5 text-sm font-medium text-[var(--md-text-primary)] hover:bg-[var(--md-surface-variant)] transition-colors"
@@ -1015,6 +1018,7 @@ export const NotesPage: React.FC = () => {
         <NoteEditDialog
           targetName={targetName}
           initialDate={todayIso}
+          initialType={dialogInitialType}
           existingNote={editingNote}
           onSave={(data) => {
             if (editingNote) {

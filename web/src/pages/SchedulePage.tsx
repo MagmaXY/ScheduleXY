@@ -665,6 +665,7 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
           initialDate={noteInitialDateIso || currentDateIso}
           initialSubject={noteInitialSubject}
           initialLessonNum={noteInitialLessonNum}
+          initialType={noteInitialType}
           onSave={addNote}
           onClose={() => {
             setDialogOpen(false);
