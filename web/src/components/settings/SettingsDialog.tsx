@@ -297,7 +297,7 @@ export const SettingsDialog: React.FC<Props> = ({ onClose }) => {
                             : 'bg-[var(--md-surface)] border border-[var(--md-border-light)] text-[var(--md-text-secondary)]'
                         }`}
                       >
-                        {g} гр
+                        {g}
                       </button>
                     ))}
                   </div>

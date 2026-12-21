@@ -422,7 +422,7 @@ export const SchedulePage: React.FC<Props> = ({ realtimeState }) => {
       )}
 
       {/* 4. Lessons / Pairs List or Weekly Table */}
-      <div className="flex-1 bg-[var(--md-surface)] flex flex-col">
+      <div className="flex-1 bg-[var(--md-background)] flex flex-col">
         {isLoading ? (
           <div className="py-20 text-center">
             <div className="w-8 h-8 border-2 border-[var(--nika-subject)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />

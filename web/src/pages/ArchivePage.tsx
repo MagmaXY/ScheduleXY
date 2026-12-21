@@ -247,10 +247,10 @@ export const ArchivePage: React.FC = () => {
                     <button
                       key={opt.weekParam}
                       onClick={() => handleSelectWeek(opt.weekParam)}
-                      className={`h-8 px-2 rounded-lg text-xs whitespace-nowrap transition-colors ${
+                      className={`h-8 px-2.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
                         isSelected
-                          ? 'font-bold text-[var(--md-text-primary)]'
-                          : 'font-medium text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)]'
+                          ? 'bg-[var(--md-surface-variant)]/80 font-bold text-[var(--md-text-primary)]'
+                          : 'bg-[var(--md-surface)] font-medium text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]/60 hover:text-[var(--md-text-primary)]'
                       }`}
                     >
                       {opt.label}
@@ -346,7 +346,7 @@ export const ArchivePage: React.FC = () => {
             </div>
           )}
 
-          <div className="flex-1 bg-[var(--md-surface)] flex flex-col">
+          <div className="flex-1 bg-[var(--md-background)] flex flex-col">
             {isLoading ? (
               <div className="py-20 text-center">
                 <div className="w-8 h-8 border-2 border-[var(--nika-subject)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />

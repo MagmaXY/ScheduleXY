@@ -75,7 +75,9 @@ fun FreeRoomsScreen(
     overlaySwipeAnimation: Boolean = true,
     onDaySelected: (Int) -> Unit,
     onLessonNumSelected: (Int) -> Unit,
-    onAdminPasswordChanged: (String) -> Unit
+    onAdminPasswordChanged: (String) -> Unit,
+    onClassClick: ((String) -> Unit)? = null,
+    onTeacherClick: ((String) -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     var totalDragX by remember { mutableFloatStateOf(0f) }
@@ -383,7 +385,11 @@ fun FreeRoomsScreen(
                             OutlinedCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 2.dp),
+                                    .padding(vertical = 2.dp)
+                                    .clickable {
+                                        val cls = occupancy.split(Regex("[—–,(\\s]+")).firstOrNull()?.trim()
+                                        if (!cls.isNullOrBlank()) onClassClick?.invoke(cls)
+                                    },
                                 shape = RoundedCornerShape(8.dp),
                                 colors = CardDefaults.outlinedCardColors(containerColor = colorScheme.surface),
                                 border = CardDefaults.outlinedCardBorder().copy(
@@ -664,7 +670,8 @@ fun FreeRoomsScreen(
                                     OutlinedCard(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 2.dp),
+                                            .padding(vertical = 2.dp)
+                                            .clickable { onTeacherClick?.invoke(teacher) },
                                         shape = RoundedCornerShape(8.dp),
                                         colors = CardDefaults.outlinedCardColors(containerColor = colorScheme.surface),
                                         border = CardDefaults.outlinedCardBorder().copy(

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { scheduleRepository } from '../api/scheduleRepository';
 import { ScheduleResponse } from '../types/api';
 import { usePreferencesStore } from '../store/preferencesStore';
@@ -17,7 +17,11 @@ interface Props {
 }
 
 export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const setTargetType = usePreferencesStore((s) => s.setTargetType);
+  const setTargetName = usePreferencesStore((s) => s.setTargetName);
+  const loadSchedule = useScheduleStore((s) => s.loadSchedule);
   const dayParam = searchParams.get('day');
   const lessonParam = searchParams.get('lesson');
 
@@ -164,7 +168,7 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
               }}
               className={`flex-1 h-8.5 rounded-xl text-xs sm:text-[13px] transition-all flex items-center justify-center ${
                 viewMode === 'rooms'
-                  ? 'text-[var(--md-text-primary)] font-bold'
+                  ? 'bg-[var(--md-surface)] text-[var(--md-text-primary)] font-bold shadow-xs'
                   : 'text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] font-medium'
               }`}
             >
@@ -177,7 +181,7 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
               }}
               className={`flex-1 h-8.5 rounded-xl text-xs sm:text-[13px] transition-all flex items-center justify-center ${
                 viewMode === 'teachers'
-                  ? 'text-[var(--md-text-primary)] font-bold'
+                  ? 'bg-[var(--md-surface)] text-[var(--md-text-primary)] font-bold shadow-xs'
                   : 'text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] font-medium'
               }`}
             >
@@ -312,9 +316,19 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
                 <div className="text-xs text-[var(--md-text-muted)] p-2">Все кабинеты свободны</div>
               ) : (
                 busyRooms.map(([room, occupancyText]) => (
-                  <div
+                  <button
+                    type="button"
                     key={room}
-                    className="flex items-center px-3 py-2 rounded-xl bg-[var(--md-surface)] border border-[var(--md-border-light)] shadow-xs"
+                    onClick={() => {
+                      const cls = occupancyText.split(/[—–,(\s]+/)[0]?.trim();
+                      if (cls) {
+                        setTargetType('class');
+                        setTargetName(cls);
+                        loadSchedule('class', cls);
+                        navigate('/schedule');
+                      }
+                    }}
+                    className="w-full text-left flex items-center px-3 py-2 rounded-xl bg-[var(--md-surface)] border border-[var(--md-border-light)] shadow-xs hover:bg-[var(--md-surface-variant)]/50 transition-colors"
                   >
                     <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-red-500/15 text-red-500 dark:text-red-400 mr-2.5 shrink-0">
                       {room}
@@ -322,7 +336,7 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
                     <span className="text-xs text-[var(--md-text-primary)] truncate">
                       {occupancyText}
                     </span>
-                  </div>
+                  </button>
                 ))
               )}
             </div>
@@ -379,9 +393,16 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
                     </div>
                   ) : (
                     busyTeachers.map(([teacher, info]) => (
-                      <div
+                      <button
+                        type="button"
                         key={teacher}
-                        className="flex flex-col px-3 py-2 rounded-xl bg-[var(--md-surface)] border border-[var(--md-border-light)] shadow-xs"
+                        onClick={() => {
+                          setTargetType('teacher');
+                          setTargetName(teacher);
+                          loadSchedule('teacher', teacher);
+                          navigate('/schedule');
+                        }}
+                        className="w-full text-left flex flex-col px-3 py-2 rounded-xl bg-[var(--md-surface)] border border-[var(--md-border-light)] shadow-xs hover:bg-[var(--md-surface-variant)]/50 transition-colors"
                       >
                         <span className="text-xs font-bold text-red-500 dark:text-red-400">
                           {teacher}
@@ -389,7 +410,7 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
                         <span className="text-[11px] text-[var(--md-text-secondary)] mt-0.5">
                           {info}
                         </span>
-                      </div>
+                      </button>
                     ))
                   )}
                 </div>

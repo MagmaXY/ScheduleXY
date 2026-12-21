@@ -1079,7 +1079,19 @@ class MainActivity : ComponentActivity() {
                                     overlaySwipeAnimation = overlaySwipeAnimation,
                                     onDaySelected = { loadFree(it, freeLessonNum) },
                                     onLessonNumSelected = { loadFree(freeDayIndex, it) },
-                                    onAdminPasswordChanged = { prefs.adminPassword = it }
+                                    onAdminPasswordChanged = { prefs.adminPassword = it },
+                                    onClassClick = { cls ->
+                                        targetType = PreferencesRepository.TYPE_CLASS
+                                        targetName = cls
+                                        loadCurrentSchedule(PreferencesRepository.TYPE_CLASS, cls)
+                                        currentTab = 0
+                                    },
+                                    onTeacherClick = { teacher ->
+                                        targetType = PreferencesRepository.TYPE_TEACHER
+                                        targetName = teacher
+                                        loadCurrentSchedule(PreferencesRepository.TYPE_TEACHER, teacher)
+                                        currentTab = 0
+                                    }
                                 )
 
                                 4 -> ArchiveScreen(

@@ -515,7 +515,7 @@ fun SettingsDialog(
                                     modifier = Modifier.clickable { studentSubgroup = grp }
                                 ) {
                                     Text(
-                                        text = "$grp гр",
+                                        text = "$grp",
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = if (isSel) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)

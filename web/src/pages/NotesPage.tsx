@@ -691,9 +691,10 @@ export const NotesPage: React.FC = () => {
         )}
       </div>
 
-      {/* Floating Action Button (FAB) in the bottom-right corner */}
-      <div className="fixed bottom-24 right-5 z-30">
-        <div className="relative">
+      {/* Floating Action Button (FAB) aligned within container bounds */}
+      <div className="fixed bottom-24 lg:bottom-8 inset-x-0 z-30 pointer-events-none">
+        <div className="max-w-4xl mx-auto px-5 flex justify-end">
+        <div className="relative pointer-events-auto">
           <button
             onClick={() => {
               if (isTeacherMode) {
@@ -753,6 +754,7 @@ export const NotesPage: React.FC = () => {
               </div>
             </>
           )}
+        </div>
         </div>
       </div>
 
