@@ -287,7 +287,7 @@ fun CalendarScreen(
         // Unified Header Bar: Month Navigation & Days of Week
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = colorScheme.surface,
+            color = colorScheme.background,
             tonalElevation = 1.dp
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -365,7 +365,7 @@ fun CalendarScreen(
         // Calendar Grid
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = colorScheme.surface,
+            color = colorScheme.background,
             tonalElevation = 0.dp
         ) {
             AnimatedContent(

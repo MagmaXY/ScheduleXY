@@ -517,7 +517,7 @@ export const CalendarPage: React.FC = () => {
       </div>
 
       {/* 2. Calendar Grid Container: unrounded rectangle across full width, borderless except bottom divider */}
-      <div className="w-full bg-[var(--md-surface)] border-b border-[var(--md-border-light)] px-2 py-1.5 transition-colors">
+      <div className="w-full bg-[var(--md-background)] border-b border-[var(--md-border-light)] px-2 py-1.5 transition-colors">
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: startDayOfWeek }).map((_, i) => (
             <div key={`empty-${i}`} className="aspect-[1.15] w-full" />
