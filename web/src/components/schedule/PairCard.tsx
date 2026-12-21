@@ -151,7 +151,8 @@ export const PairCard: React.FC<Props> = ({
           </div>
 
           {/* 3. Unified Content Column */}
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-start lg:gap-4">
+            <div className="flex-1 min-w-0">
             {isTotalCancelled ? (
               <div>
                 <div className="font-bold text-[14.5px] leading-tight text-[var(--nika-cancel)] line-through">
@@ -410,10 +411,11 @@ export const PairCard: React.FC<Props> = ({
                 })}
               </div>
             )}
+            </div>
 
             {/* Notes for this pair */}
             {notes && notes.length > 0 && (
-              <div className="pt-1.5 space-y-1">
+              <div className="pt-1.5 lg:pt-0 lg:w-[44%] lg:shrink-0 lg:pr-10 space-y-1">
                 {notes.map((note: any) => (
                   <div
                     key={note.id}
