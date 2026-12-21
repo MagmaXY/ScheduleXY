@@ -279,7 +279,7 @@ export const TargetSelector: React.FC<Props> = ({
           {!hideFavoriteStar && (
             <button
               onClick={() => toggleFavorite(targetType, targetName)}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] transition-all shrink-0"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)] hover:text-[var(--md-text-primary)] transition-colors shrink-0"
               title={isFavorite ? 'В избранном' : 'Добавить в избранное'}
             >
               <Star
