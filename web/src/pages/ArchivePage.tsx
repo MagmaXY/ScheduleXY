@@ -249,7 +249,7 @@ export const ArchivePage: React.FC = () => {
                       onClick={() => handleSelectWeek(opt.weekParam)}
                       className={`h-8 px-2.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
                         isSelected
-                          ? 'bg-[var(--md-surface-variant)]/80 font-bold text-[var(--md-text-primary)]'
+                          ? 'bg-[var(--md-surface-variant)]/60 font-bold text-[var(--md-text-primary)]'
                           : 'bg-[var(--md-surface)] font-medium text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]/60 hover:text-[var(--md-text-primary)]'
                       }`}
                     >
