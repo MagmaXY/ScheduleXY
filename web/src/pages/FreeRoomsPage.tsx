@@ -166,10 +166,10 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
                 setViewMode('rooms');
                 setSearch('');
               }}
-              className={`flex-1 h-8.5 rounded-xl text-xs sm:text-[13px] transition-all flex items-center justify-center ${
+              className={`flex-1 h-8.5 rounded-xl text-xs sm:text-[13px] transition-all flex items-center justify-center hover:bg-[var(--md-surface-variant)]/60 ${
                 viewMode === 'rooms'
-                  ? 'bg-[var(--md-surface-variant)]/60 text-[var(--md-text-primary)] font-bold'
-                  : 'text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]/60 hover:text-[var(--md-text-primary)] font-medium'
+                  ? 'text-[var(--md-text-primary)] font-bold'
+                  : 'text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] font-medium'
               }`}
             >
               Кабинеты
@@ -179,10 +179,10 @@ export const FreeRoomsPage: React.FC<Props> = ({ realtimeState }) => {
                 setViewMode('teachers');
                 setSearch('');
               }}
-              className={`flex-1 h-8.5 rounded-xl text-xs sm:text-[13px] transition-all flex items-center justify-center ${
+              className={`flex-1 h-8.5 rounded-xl text-xs sm:text-[13px] transition-all flex items-center justify-center hover:bg-[var(--md-surface-variant)]/60 ${
                 viewMode === 'teachers'
-                  ? 'bg-[var(--md-surface-variant)]/60 text-[var(--md-text-primary)] font-bold'
-                  : 'text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]/60 hover:text-[var(--md-text-primary)] font-medium'
+                  ? 'text-[var(--md-text-primary)] font-bold'
+                  : 'text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)] font-medium'
               }`}
             >
               Учителя

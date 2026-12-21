@@ -233,20 +233,20 @@ export const TargetSelector: React.FC<Props> = ({
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={() => handleTypeChange('class')}
-            className={`h-8 px-2.5 rounded-lg text-[13px] transition-colors ${
+            className={`h-8 px-2.5 rounded-lg text-[13px] transition-colors hover:bg-[var(--md-surface-variant)]/60 ${
               targetType === 'class'
-                ? 'bg-[var(--md-surface-variant)]/60 font-bold text-[var(--md-text-primary)]'
-                : 'bg-[var(--md-surface)] font-medium text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]/60 hover:text-[var(--md-text-primary)]'
+                ? 'font-bold text-[var(--md-text-primary)]'
+                : 'font-medium text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)]'
             }`}
           >
             Классы
           </button>
           <button
             onClick={() => handleTypeChange('teacher')}
-            className={`h-8 px-2.5 rounded-lg text-[13px] transition-colors ${
+            className={`h-8 px-2.5 rounded-lg text-[13px] transition-colors hover:bg-[var(--md-surface-variant)]/60 ${
               targetType === 'teacher'
-                ? 'bg-[var(--md-surface-variant)]/60 font-bold text-[var(--md-text-primary)]'
-                : 'bg-[var(--md-surface)] font-medium text-[var(--md-text-secondary)] hover:bg-[var(--md-surface-variant)]/60 hover:text-[var(--md-text-primary)]'
+                ? 'font-bold text-[var(--md-text-primary)]'
+                : 'font-medium text-[var(--md-text-secondary)] hover:text-[var(--md-text-primary)]'
             }`}
           >
             Учителя
