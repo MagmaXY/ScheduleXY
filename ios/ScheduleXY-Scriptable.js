@@ -114,28 +114,50 @@ async function runSetup() {
 async function buildWidget(cfg) {
   const w = new ListWidget();
   w.url = PWA_URL;
-  w.backgroundColor = Color.dynamic(new Color('#FFFFFF'), new Color('#0F1115'));
-  w.setPadding(12, 14, 12, 14);
+  w.backgroundColor = Color.dynamic(new Color('#FFFFFF'), new Color('#0B0B0D'));
+  w.setPadding(8, 10, 8, 10);
 
-  const textPrimary = Color.dynamic(new Color('#111827'), new Color('#F3F4F6'));
-  const textMuted = Color.dynamic(new Color('#6B7280'), new Color('#9CA3AF'));
-  const accentColor = new Color('#3B82F6');
+  const textPrimary = Color.dynamic(new Color('#0F172A'), new Color('#F4F4F5'));
+  const textMuted = Color.dynamic(new Color('#AAAAAA'), new Color('#71717A'));
+  const subjColor = Color.dynamic(new Color('#222288'), new Color('#93C5FD'));
+  const subInfoColor = Color.dynamic(new Color('#226666'), new Color('#5EEAD4'));
+  const timeColor = Color.dynamic(new Color('#008000'), new Color('#34D399'));
+  const bellColor = Color.dynamic(new Color('#059669'), new Color('#10B981'));
   const changeColor = new Color('#EF4444');
+  const dividerColor = Color.dynamic(new Color('#E2E8F0'), new Color('#27272A'));
 
   const { dayIndex, dateStr, isSunday } = getTodayInfo();
+  const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  const dayShort = dayNames[dayIndex] || 'Пн';
 
-  const header = w.addStack();
-  header.layoutHorizontally();
-  header.centerAlignContent();
-  const title = header.addText(`${cfg.name} · ${isSunday ? 'Завтра' : 'Сегодня'}`);
-  title.font = Font.boldSystemFont(13);
-  title.textColor = accentColor;
-  header.addSpacer();
-  const dateTxt = header.addText(dateStr.slice(0, 5));
-  dateTxt.font = Font.mediumSystemFont(11);
-  dateTxt.textColor = textMuted;
+  // Top Row: Target (left) & Live Status (right)
+  const topRow = w.addStack();
+  topRow.layoutHorizontally();
+  topRow.centerAlignContent();
+  const targetIcon = topRow.addText(cfg.type === 'teacher' ? '👤 ' : '👥 ');
+  targetIcon.font = Font.systemFont(11);
+  const title = topRow.addText(cfg.name);
+  title.font = Font.boldSystemFont(11.5);
+  title.textColor = textPrimary;
+  topRow.addSpacer();
+  const statusTxt = topRow.addText(isSunday ? 'Завтра' : 'Сегодня');
+  statusTxt.font = Font.boldSystemFont(10);
+  statusTxt.textColor = bellColor;
 
-  w.addSpacer(6);
+  // Date Row
+  const dateRow = w.addStack();
+  dateRow.layoutHorizontally();
+  dateRow.centerAlignContent();
+  const dateTxt = dateRow.addText(`${dayShort}, ${dateStr.slice(0, 5)}`);
+  dateTxt.font = Font.boldSystemFont(10.5);
+  dateTxt.textColor = textPrimary;
+
+  w.addSpacer(4);
+  const div = w.addStack();
+  div.size = new Size(0, 1);
+  div.backgroundColor = dividerColor;
+  div.addSpacer();
+  w.addSpacer(4);
 
   try {
     const endpoint =
@@ -158,17 +180,18 @@ async function buildWidget(cfg) {
     const lessons = Array.from(lessonsMap.values()).sort((a, b) => a.num - b.num);
     if (lessons.length === 0) {
       const empty = w.addText('Уроков нет');
-      empty.font = Font.systemFont(12);
+      empty.font = Font.systemFont(11);
       empty.textColor = textMuted;
       return w;
     }
 
-    const maxRows = config.widgetFamily === 'large' ? 10 : 5;
+    const maxRows = config.widgetFamily === 'large' ? 10 : config.widgetFamily === 'medium' ? 5 : 4;
     for (const lsn of lessons.slice(0, maxRows)) {
       const ch = getChangesForLesson(data, cfg.type, cfg.name, dateStr, lsn.num);
       const baseSgs =
         lsn.subgroups.length === 0 && ch.length > 0
           ? ch.filter((c) => !isCancelled(c)).map((c) => ({
+              label: c.group || c.subgroup || c.label || '',
               subject: c.subject || '',
               teacher: c.teacher || '',
               room: c.room || '',
@@ -180,33 +203,84 @@ async function buildWidget(cfg) {
 
       const row = w.addStack();
       row.layoutHorizontally();
-      row.spacing = 6;
+      row.topAlignContent();
+      row.setPadding(2, 0, 2, 0);
 
-      const numTxt = row.addText(`${lsn.num}.`);
-      numTxt.font = Font.boldSystemFont(11);
+      // Lesson Number
+      const numCol = row.addStack();
+      numCol.size = new Size(16, 0);
+      numCol.centerAlignContent();
+      const numTxt = numCol.addText(String(lsn.num));
+      numTxt.font = Font.boldSystemFont(10);
       numTxt.textColor = textMuted;
 
-      const parts = baseSgs.map((sg, i) => formatSubgroupText(sg, ch[i] || ch[0], cfg.type === 'teacher'));
-      const combinedText = parts.map((p) => p.text).filter(Boolean).join(' / ');
-      const info = {
-        text: combinedText,
-        cancelled: parts.every((p) => p.cancelled),
-        replaced: parts.some((p) => p.replaced),
-      };
-      const subjTxt = row.addText(info.text || '—');
-      subjTxt.font = Font.systemFont(11);
-      subjTxt.lineLimit = 1;
-      subjTxt.textColor = info.cancelled
-        ? textMuted
-        : info.replaced
-        ? changeColor
-        : textPrimary;
+      // Lesson Time (stacked start / end)
+      const timeCol = row.addStack();
+      timeCol.layoutVertically();
+      timeCol.size = new Size(28, 0);
+      const timeParts = (lsn.time || '').split(/[–-]/).map((t) => t.trim());
+      if (timeParts[0]) {
+        const t1 = timeCol.addText(timeParts[0]);
+        t1.font = Font.boldSystemFont(7.5);
+        t1.textColor = timeColor;
+      }
+      if (timeParts[1]) {
+        const t2 = timeCol.addText(timeParts[1]);
+        t2.font = Font.boldSystemFont(7.5);
+        t2.textColor = timeColor;
+      }
 
-      w.addSpacer(3);
+      row.addSpacer(4);
+
+      // Content Column (Subgroup 1 & Optional Subgroup 2)
+      const contentCol = row.addStack();
+      contentCol.layoutVertically();
+      contentCol.spacing = 1.5;
+
+      baseSgs.slice(0, 2).forEach((sg, i) => {
+        const sgChange = ch[i] || (baseSgs.length === 1 ? ch[0] : null);
+        const cancelled = isCancelled(sgChange);
+        const replaced = Boolean(sgChange && !cancelled);
+        const subj = (sgChange?.subject && !cancelled ? sgChange.subject : sg.subject) || '—';
+        const roomRaw = (sgChange?.room || sg.room || '').replace(/^\(|\)$/g, '').trim();
+        const who = cfg.type === 'teacher'
+          ? (sgChange?.className || sg.className || '')
+          : (sgChange?.teacher || sg.teacher || '');
+        const grp = sg.label ? `${String(sg.label).replace(/\D/g, '') || sg.label} группа` : '';
+
+        const sgStack = contentCol.addStack();
+        sgStack.layoutVertically();
+
+        // Line 1: Subject + Room on the right
+        const line1 = sgStack.addStack();
+        line1.layoutHorizontally();
+        line1.centerAlignContent();
+        const subjTxt = line1.addText(subj);
+        subjTxt.font = Font.boldSystemFont(9.5);
+        subjTxt.lineLimit = 1;
+        subjTxt.textColor = cancelled ? textMuted : replaced ? changeColor : subjColor;
+        line1.addSpacer();
+        if (roomRaw) {
+          const roomTxt = line1.addText(`(${roomRaw})`);
+          roomTxt.font = Font.boldSystemFont(9);
+          roomTxt.textColor = cancelled ? textMuted : textPrimary;
+        }
+
+        // Line 2: Teacher/Class - Group
+        const meta = [who, grp].filter(Boolean).join(' - ');
+        if (meta) {
+          const subTxt = sgStack.addText(meta);
+          subTxt.font = Font.systemFont(8);
+          subTxt.lineLimit = 1;
+          subTxt.textColor = cancelled ? textMuted : subInfoColor;
+        }
+      });
+
+      w.addSpacer(2);
     }
   } catch (err) {
     const errTxt = w.addText('Ошибка загрузки расписания');
-    errTxt.font = Font.systemFont(11);
+    errTxt.font = Font.systemFont(10);
     errTxt.textColor = changeColor;
   }
 
