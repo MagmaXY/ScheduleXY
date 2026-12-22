@@ -18,7 +18,7 @@ function loadConfig() {
       return JSON.parse(fm.readString(configPath));
     } catch (_) {}
   }
-  return { type: 'class', name: '10-3', showPairs: true };
+  return { type: 'class', name: '10-3', subgroup: 1, showPairs: true };
 }
 
 function saveConfig(cfg) {
@@ -101,7 +101,15 @@ async function runSetup() {
   const idx = await pick.presentSheet();
   if (idx === -1) return;
 
-  const cfg = { type: isTeacher ? 'teacher' : 'class', name: items[idx], showPairs: true };
+  const cfg = { type: isTeacher ? 'teacher' : 'class', name: items[idx], subgroup: 1, showPairs: true };
+  if (!isTeacher) {
+    const sgAlert = new Alert();
+    sgAlert.title = 'Подгруппа';
+    sgAlert.addAction('1');
+    sgAlert.addAction('2');
+    const sgIdx = await sgAlert.presentAlert();
+    cfg.subgroup = sgIdx === 1 ? 2 : 1;
+  }
   saveConfig(cfg);
 
   const done = new Alert();
@@ -186,7 +194,12 @@ async function buildWidget(cfg) {
       numTxt.font = Font.boldSystemFont(11);
       numTxt.textColor = textMuted;
 
-      const info = formatSubgroupText(baseSgs[0], ch[0], cfg.type === 'teacher');
+      const userSg = Number(cfg.subgroup || 1);
+      const pickedSg =
+        baseSgs.length > 1
+          ? baseSgs.find((s) => String(s.label || '').includes(String(userSg))) || baseSgs[0]
+          : baseSgs[0];
+      const info = formatSubgroupText(pickedSg, ch[0], cfg.type === 'teacher');
       const subjTxt = row.addText(info.text || '—');
       subjTxt.font = Font.systemFont(11);
       subjTxt.lineLimit = 1;
