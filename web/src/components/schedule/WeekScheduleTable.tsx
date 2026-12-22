@@ -429,7 +429,14 @@ export const WeekScheduleTable: React.FC<Props> = ({
 
             // Pair row (Roman I..IV)
             const [n1, n2] = row.nums;
-            const [split1, split2] = getSplitLessonTimes(row.pairNum, `${row.start}–${row.end}`);
+            const [b1Start, b1End] = getBellTimeRange(n1);
+            const [b2Start, b2End] = getBellTimeRange(n2);
+            const [split1, split2] = isTeacher
+              ? [
+                  { start: b1Start, end: b1End },
+                  { start: b2Start, end: b2End },
+                ]
+              : getSplitLessonTimes(row.pairNum, `${row.start}–${row.end}`);
 
             return (
               <tr

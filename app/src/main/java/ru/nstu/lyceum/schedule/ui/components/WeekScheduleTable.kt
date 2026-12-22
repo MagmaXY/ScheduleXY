@@ -557,8 +557,21 @@ fun WeekScheduleTable(
                                     val isPairCombinedOnDay = dayItemsMap[dayIdx].orEmpty()
                                         .any { it is ScheduleItemUi.CombinedPair && it.pairNum == row.pairNum }
 
-                                    val (split1, split2) = remember(row.pairNum, row.pairTimes) {
-                                        PairSchedule.getSplitLessonTimes(row.pairNum, row.pairTimes)
+                                    val (split1, split2) = remember(row.pairNum, row.pairTimes, isTeacherMode, l1?.time, l2?.time) {
+                                        if (isTeacherMode) {
+                                            val r1 = l1?.time?.takeIf { it.isNotBlank() }
+                                                ?: BellSchedule.BELLS.firstOrNull { it.num == row.num1 }?.timeRange
+                                                ?: ""
+                                            val r2 = l2?.time?.takeIf { it.isNotBlank() }
+                                                ?: BellSchedule.BELLS.firstOrNull { it.num == row.num2 }?.timeRange
+                                                ?: ""
+                                            val p1 = r1.split("–", "-").map { it.trim() }
+                                            val p2 = r2.split("–", "-").map { it.trim() }
+                                            (p1.getOrElse(0) { r1 } to p1.getOrElse(1) { "" }) to
+                                                (p2.getOrElse(0) { r2 } to p2.getOrElse(1) { "" })
+                                        } else {
+                                            PairSchedule.getSplitLessonTimes(row.pairNum, row.pairTimes)
+                                        }
                                     }
                                     val (seg1Min, seg2Min) = remember(row.pairNum, row.pairTimes) {
                                         PairSchedule.getSplitLessonMinutes(row.pairNum, row.pairTimes)
