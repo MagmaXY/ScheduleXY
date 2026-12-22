@@ -202,7 +202,8 @@ object OngoingStatusNotificationManager {
                     val secondInfo = getEffectiveLessonInfo(item.secondLesson)
                     val curLsnNum = when (bellState) {
                         is BellState.InLesson -> if (isPairsMode) {
-                            if (curTotalMinutes >= 90) item.secondLesson.num else item.firstLesson.num
+                            val (_, seg2Min) = PairSchedule.getSplitLessonMinutes(item.pairNum, item.pairTimes)
+                            if (curTotalMinutes >= seg2Min.first) item.secondLesson.num else item.firstLesson.num
                         } else bellState.num
                         else -> item.firstLesson.num
                     }
