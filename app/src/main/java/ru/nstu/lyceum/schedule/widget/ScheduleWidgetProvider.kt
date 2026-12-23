@@ -122,6 +122,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     } catch (_: Exception) {}
                 }
             }
+            Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_USER_PRESENT,
             Intent.ACTION_SCREEN_ON -> {
                 // Rewind widget schedule to today (or closest Monday on weekend/vacation) using local cache
