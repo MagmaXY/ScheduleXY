@@ -783,7 +783,7 @@ fun SettingsDialog(
                                     Text(
                                         text = lastCheckStr,
                                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                        color = colorScheme.outline
+                                        color = colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
